@@ -39,6 +39,35 @@ function Brand({ dark = false }) {
   );
 }
 
+/* ================= HAMBURGER ICON (matches screenshot) ================= */
+function HamburgerIcon({ open = false }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      {open ? (
+        <>
+          <line x1="5" y1="6" x2="19" y2="18" />
+          <line x1="19" y1="6" x2="5" y2="18" />
+        </>
+      ) : (
+        <>
+          <line x1="4" y1="7" x2="20" y2="7" />
+          <line x1="4" y1="12" x2="14" y2="12" />
+          <line x1="4" y1="17" x2="20" y2="17" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 /* ================= HEADER ================= */
 function Header({ cartCount, onToggleCart, onToggleMenu, menuOpen, user, onGoLogin, onGoSignup, onGoDashboard, onLogout }) {
   return (
@@ -100,14 +129,14 @@ function Header({ cartCount, onToggleCart, onToggleMenu, menuOpen, user, onGoLog
             </>
           )}
 
+          {/* Hamburger button — styled to match the screenshot */}
           <button
             onClick={onToggleMenu}
-            aria-label="Menu"
-            className={`md:hidden w-10 h-10 rounded-full grid place-items-center text-base transition ${
-              menuOpen ? "bg-[#0b1c30] text-white" : "bg-slate-100 text-[#0b1c30]"
-            }`}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            className={`md:hidden w-11 h-11 rounded-2xl grid place-items-center transition-colors duration-200 bg-[#1a1a12] text-[#e6c65a] border-2 border-[#6b5a1e] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(0,0,0,0.35)] hover:bg-[#22221a] active:scale-95`}
           >
-            <i className={`fa-solid ${menuOpen ? "fa-xmark" : "fa-bars"}`} />
+            <HamburgerIcon open={menuOpen} />
           </button>
         </div>
       </div>
