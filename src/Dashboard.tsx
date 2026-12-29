@@ -1,12 +1,158 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
+import type {
+  ChangeEvent,
+  FormEvent,
+  ReactNode,
+  RefObject,
+  KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { supabase } from "./supabaseClient";
+
+/* ================= TYPES ================= */
+export type DashboardUser = {
+  id: string;
+  name?: string;
+  email?: string;
+  role?: string;
+};
+
+export type DashboardProps = {
+  user: DashboardUser;
+  onBack: () => void;
+  onLogout: () => void;
+};
+
+type Product = {
+  id: string;
+  store_id: string;
+  title: string;
+  description: string | null;
+  price: number;
+  category: string;
+  stock: number | null;
+  image_url: string | null;
+  status: string;
+  likes?: number | null;
+  created_at: string;
+};
+
+type OrderStatus = "paid" | "pending" | "failed" | "refunded";
+
+type Order = {
+  id: string;
+  store_id: string;
+  buyer_email: string | null;
+  product_id: string | null;
+  product_title: string | null;
+  amount: number;
+  seller_payout: number | null;
+  platform_fee: number | null;
+  status: OrderStatus | null;
+  created_at: string;
+};
+
+type LeadStatus = "new" | "warm" | "closed";
+
+type Lead = {
+  id: string;
+  store_id: string;
+  visitor_email: string | null;
+  status: LeadStatus | null;
+  created_at: string;
+};
+
+type PayoutStatus = "requested" | "processing" | "paid" | "failed";
+
+type Payout = {
+  id: string;
+  store_id: string;
+  amount: number;
+  status: PayoutStatus;
+  created_at: string;
+  paid_at: string | null;
+};
+
+type Store = {
+  id: string;
+  owner_id: string;
+  name: string;
+  slug: string;
+  created_at: string;
+};
+
+type SidebarItem = {
+  id: string;
+  label: string;
+  icon: string;
+};
+
+type Kpi = {
+  label: string;
+  value: string | number;
+  spark: number[];
+  delta: number | null;
+};
+
+type ChartKey = [string, string];
+
+type ChartDatum = {
+  label: string;
+  [key: string]: number | string;
+};
+
+type Analytics = {
+  paidOrders: Order[];
+  pendingOrders: Order[];
+  failedOrders: Order[];
+  refundedOrders: Order[];
+  totalEarnings: number;
+  totalProfit: number;
+  affiliateCommission: number;
+  availableBalance: number;
+  paidOut: number;
+  totalProductLikes: number;
+  totalLikes: number;
+  newLeadsCount: number;
+  leadStats: { total: number; new: number; warm: number; closed: number };
+  conversionRate: number | null;
+  failedRate: number;
+  series: Array<{
+    label: string;
+    sales: number;
+    fee: number;
+    profit: number;
+    leads: number;
+  }>;
+  displayMonthly: Array<{ label: string; value: number }>;
+  displayTopProducts: Array<{
+    id: string;
+    title: string;
+    category: string;
+    sold: number;
+    price: number;
+    perSale: number;
+    image: string | undefined;
+  }>;
+  change: { sales: number | null; fee: number | null; leads: number | null };
+  kpis: Kpi[];
+};
+
+type AggregatedUser = {
+  email: string;
+  name: string;
+  orders: number;
+  spent: number;
+  pending: number;
+  last: string;
+  isVip: boolean;
+};
 
 /* ================= CONSTANTS ================= */
 const LOCALE = "en-NG";
-const money = (n) =>
+const money = (n: number | string | null | undefined): string =>
   "₦" + Number(n || 0).toLocaleString(LOCALE, { maximumFractionDigits: 0 });
 
-const SIDEBAR_ITEMS = [
+const SIDEBAR_ITEMS: SidebarItem[] = [
   { id: "summary", label: "Summary", icon: "fa-chart-pie" },
   { id: "users", label: "All Users", icon: "fa-users" },
   { id: "pending", label: "Pending Transactions", icon: "fa-clock" },
@@ -29,7 +175,7 @@ const AVATAR_COLORS = [
   "bg-[#e11d48]", "bg-[#0284c7]", "bg-[#d97706]",
 ];
 
-const STATUS_TONES = {
+const STATUS_TONES: Record<string, string> = {
   paid: "bg-[#16a34a]/20 text-[#4ade80]",
   completed: "bg-[#16a34a]/20 text-[#4ade80]",
   pending: "bg-amber-400/20 text-amber-300",
@@ -41,7 +187,7 @@ const cardCls =
   "min-w-0 bg-gradient-to-b from-[#0f1c34] to-[#0b1528] border border-white/[0.08] rounded-2xl p-4 sm:p-5";
 
 /* ================= HELPERS ================= */
-function timeAgo(dateStr) {
+function timeAgo(dateStr: string | null | undefined): string {
   if (!dateStr) return "just now";
   const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -54,7 +200,7 @@ function timeAgo(dateStr) {
   return rtf.format(Math.round(diff / 2592000000), "month");
 }
 
-function initialsOf(nameOrEmail = "") {
+function initialsOf(nameOrEmail = ""): string {
   const base = nameOrEmail.split("@")[0].replace(/[^a-zA-Z0-9 ]/g, " ");
   const parts = base.trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "SP";
@@ -62,11 +208,17 @@ function initialsOf(nameOrEmail = "") {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
-function buildSmoothPath(values, width, height, padX = 12, padY = 16) {
+function buildSmoothPath(
+  values: number[],
+  width: number,
+  height: number,
+  padX = 12,
+  padY = 16
+): { d: string; coords: [number, number][] } | null {
   if (!values || !values.length) return null;
   const max = Math.max(...values, 1);
   const step = (width - padX * 2) / Math.max(values.length - 1, 1);
-  const coords = values.map((v, i) => [
+  const coords: [number, number][] = values.map((v, i) => [
     padX + i * step,
     height - padY - (v / max) * (height - padY * 2),
   ]);
@@ -80,30 +232,35 @@ function buildSmoothPath(values, width, height, padX = 12, padY = 16) {
   return { d, coords };
 }
 
-function pct(a, b) {
+function pct(a: number, b: number): number | null {
   if (!b) return a ? null : 0;
   return Math.max(-999, Math.min(999, Math.round(((a - b) / b) * 100)));
 }
 
-function csvCell(v) {
+function csvCell(v: unknown): string {
   const t = String(v ?? "");
   return `"${(/^[=+@-]/.test(t) ? "'" + t : t).replace(/"/g, '""')}"`;
 }
 
 /* ================= HOOKS ================= */
-function useToast() {
+function useToast(): [string, (msg: string) => void] {
   const [toast, setToast] = useState("");
-  const timerRef = useRef(null);
-  const fire = useCallback((msg) => {
-    clearTimeout(timerRef.current);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fire = useCallback((msg: string) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
     setToast(msg);
     timerRef.current = setTimeout(() => setToast(""), 2800);
   }, []);
-  useEffect(() => () => clearTimeout(timerRef.current), []);
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    []
+  );
   return [toast, fire];
 }
 
-function useDebounced(value, ms = 250) {
+function useDebounced<T>(value: T, ms = 250): T {
   const [v, setV] = useState(value);
   useEffect(() => {
     const t = setTimeout(() => setV(value), ms);
@@ -112,31 +269,36 @@ function useDebounced(value, ms = 250) {
   return v;
 }
 
-function useEscape(onEscape, active = true) {
+function useEscape(onEscape: () => void, active = true): void {
   useEffect(() => {
     if (!active) return;
-    const h = (e) => e.key === "Escape" && onEscape();
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onEscape();
+    };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [onEscape, active]);
 }
 
-function useFocusTrap(ref, active = true) {
+function useFocusTrap(
+  ref: RefObject<HTMLElement | null>,
+  active = true
+): void {
   useEffect(() => {
     if (!active || !ref.current) return;
     const el = ref.current;
-    const prev = document.activeElement;
+    const prev = document.activeElement as HTMLElement | null;
     const focusables = () =>
-      el.querySelectorAll(
+      el.querySelectorAll<HTMLElement>(
         'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
       );
     const first = focusables()[0];
     first?.focus();
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Tab") return;
       const list = Array.from(focusables()).filter((n) => !n.disabled);
       if (!list.length) return;
-      const idx = list.indexOf(document.activeElement);
+      const idx = list.indexOf(document.activeElement as HTMLElement);
       if (e.shiftKey && idx <= 0) {
         e.preventDefault();
         list[list.length - 1].focus();
@@ -154,7 +316,7 @@ function useFocusTrap(ref, active = true) {
 }
 
 /* ================= SUB-COMPONENTS ================= */
-function Delta({ value }) {
+function Delta({ value }: { value: number | null }) {
   const text =
     value === null ? "—" : `${value >= 0 ? "▲" : "▼"} ${Math.abs(value)}%`;
   const tone =
@@ -175,15 +337,20 @@ function Delta({ value }) {
 
 function AreaChart({
   data,
-  keys = [["value", "#ff7a00"]],
+  keys = [["value", "#ff7a00"]] as ChartKey[],
   format = money,
   height = 140,
   ariaLabel = "Trend chart",
+}: {
+  data: ChartDatum[];
+  keys?: ChartKey[];
+  format?: (v: number | string) => string;
+  height?: number;
+  ariaLabel?: string;
 }) {
-  const [hover, setHover] = useState(null);
+  const [hover, setHover] = useState<number | null>(null);
   const n = data.length;
-  const allEmpty =
-    !n || data.every((d) => keys.every(([k]) => !d[k]));
+  const allEmpty = !n || data.every((d) => keys.every(([k]) => !d[k]));
   if (allEmpty)
     return (
       <div
@@ -194,10 +361,6 @@ function AreaChart({
       </div>
     );
 
-  const yMax = Math.max(
-    ...data.flatMap((d) => keys.map(([k]) => Number(d[k]) || 0)),
-    1
-  );
   const every = Math.max(1, Math.ceil(n / 6));
 
   return (
@@ -207,7 +370,6 @@ function AreaChart({
         style={{ height }}
         onPointerLeave={() => setHover(null)}
       >
-        {/* gridlines */}
         {[0.25, 0.5, 0.75].map((f) => (
           <div
             key={f}
@@ -254,7 +416,7 @@ function AreaChart({
               tabIndex={0}
               role="button"
               aria-label={`${d.label}: ${keys
-                .map(([k]) => format(d[k]))
+                .map(([k]) => format(d[k] ?? 0))
                 .join(", ")}`}
               className={`flex-1 outline-none ${
                 hover === i ? "bg-white/[0.06]" : ""
@@ -262,12 +424,15 @@ function AreaChart({
               onPointerEnter={() => setHover(i)}
               onFocus={() => setHover(i)}
               onClick={() => setHover(i)}
+              onKeyDown={(e: ReactKeyboardEvent<HTMLDivElement>) => {
+                if (e.key === "Enter" || e.key === " ") setHover(i);
+              }}
             />
           ))}
         </div>
         {hover !== null && data[hover] && (
           <div
-            className="absolute top-0 z-10 -translate-x-1/2 bg-white text-[#0b1c30] rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold whitespace-nowrap pointer-events-none shadow-lg"
+            className="absolute top-0 z-10 bg-white text-[#0b1c30] rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold whitespace-nowrap pointer-events-none shadow-lg"
             style={{
               left: `${((hover + 0.5) / n) * 100}%`,
               transform: `translateX(${
@@ -299,7 +464,15 @@ function AreaChart({
   );
 }
 
-function Sparkline({ values, color = "#ff7a00", height = 28 }) {
+function Sparkline({
+  values,
+  color = "#ff7a00",
+  height = 28,
+}: {
+  values: number[];
+  color?: string;
+  height?: number;
+}) {
   const c = buildSmoothPath(values, 100, 100, 4, 10);
   if (!c) return null;
   return (
@@ -321,13 +494,13 @@ function Sparkline({ values, color = "#ff7a00", height = 28 }) {
   );
 }
 
-const Sk = ({ className = "" }) => (
+const Sk = ({ className = "" }: { className?: string }) => (
   <div
     className={`rounded-2xl bg-white/[0.07] motion-safe:animate-pulse ${className}`}
   />
 );
 
-function TopBar({ active }) {
+function TopBar({ active }: { active: boolean }) {
   const [width, setWidth] = useState(0);
   useEffect(() => {
     if (!active) {
@@ -364,7 +537,7 @@ function SlowNotice() {
   ) : null;
 }
 
-function SkeletonView({ tab }) {
+function SkeletonView({ tab }: { tab: string }) {
   if (tab !== "summary")
     return (
       <div className="space-y-4" aria-busy="true">
@@ -403,8 +576,22 @@ function SkeletonView({ tab }) {
   );
 }
 
-function Modal({ open, onClose, title, subtitle, children, maxW = "max-w-md" }) {
-  const ref = useRef(null);
+function Modal({
+  open,
+  onClose,
+  title,
+  subtitle,
+  children,
+  maxW = "max-w-md",
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: ReactNode;
+  children: ReactNode;
+  maxW?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
   useEscape(onClose, open);
   useFocusTrap(ref, open);
   if (!open) return null;
@@ -437,8 +624,12 @@ function Modal({ open, onClose, title, subtitle, children, maxW = "max-w-md" }) 
 }
 
 /* ================= MAIN DASHBOARD ================= */
-export default function Dashboard({ user, onBack, onLogout }) {
-  const [activeTab, setActiveTab] = useState("summary");
+export default function Dashboard({
+  user,
+  onBack,
+  onLogout,
+}: DashboardProps) {
+  const [activeTab, setActiveTab] = useState<string>("summary");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [salesRange, setSalesRange] = useState("Last 6 Months");
@@ -446,64 +637,67 @@ export default function Dashboard({ user, onBack, onLogout }) {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounced(search, 200);
 
-  const [store, setStore] = useState(null);
-  const [products, setProducts] = useState([]);
-  const [orders, setOrders] = useState([]);
-  const [leads, setLeads] = useState([]);
-  const [payouts, setPayouts] = useState([]);
+  const [store, setStore] = useState<Store | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [payouts, setPayouts] = useState<Payout[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [toast, fireToast] = useToast();
-  const [brokenImages, setBrokenImages] = useState({});
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
-  // Modals
   const [productModal, setProductModal] = useState(false);
   const [orderModal, setOrderModal] = useState(false);
   const [likeModal, setLikeModal] = useState(false);
   const [payoutModal, setPayoutModal] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(null); // product id
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
-  // Product form
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [newPrice, setNewPrice] = useState("");
   const [newCategory, setNewCategory] = useState("digital");
   const [newStock, setNewStock] = useState("");
-  const [imageFile, setImageFile] = useState(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Order form
   const [ordCustomer, setOrdCustomer] = useState("");
   const [ordProduct, setOrdProduct] = useState("");
   const [ordProductId, setOrdProductId] = useState("");
   const [ordAmount, setOrdAmount] = useState("");
-  const [ordStatus, setOrdStatus] = useState("pending");
+  const [ordStatus, setOrdStatus] = useState<OrderStatus>("pending");
 
-  // Like form
   const [likeEmail, setLikeEmail] = useState("");
-  const [likeStatus, setLikeStatus] = useState("warm");
+  const [likeStatus, setLikeStatus] = useState<LeadStatus>("warm");
 
-  // Payout form
   const [payoutAmount, setPayoutAmount] = useState("");
   const [payingOut, setPayingOut] = useState(false);
 
-  const storeRef = useRef(null);
+  const storeRef = useRef<{
+    userId: string | undefined;
+    promise: Promise<Store>;
+  } | null>(null);
   const [live, setLive] = useState(false);
-  const [updatedAt, setUpdatedAt] = useState(null);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
 
   const userId = user?.id;
 
-  const safeQuery = useCallback(async (fn) => {
-    let res = await fn();
-    const msg = res?.error?.message?.toLowerCase() || "";
-    if (msg.includes("jwt")) {
-      const { error: refErr } = await supabase.auth.refreshSession();
-      if (!refErr) res = await fn();
-    }
-    return res;
-  }, []);
+  const safeQuery = useCallback(
+    async <T,>(
+      fn: () => PromiseLike<{ data: T | null; error: { message: string } | null }>
+    ): Promise<{ data: T | null; error: { message: string } | null }> => {
+      let res = await fn();
+      const msg = res?.error?.message?.toLowerCase() || "";
+      if (msg.includes("jwt")) {
+        const { error: refErr } = await supabase.auth.refreshSession();
+        if (!refErr) res = await fn();
+      }
+      return res;
+    },
+    []
+  );
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
@@ -513,7 +707,7 @@ export default function Dashboard({ user, onBack, onLogout }) {
   }, [onLogout]);
 
   /* ================= STORE + DATA ================= */
-  const createOrGetStore = useCallback(async () => {
+  const createOrGetStore = useCallback(async (): Promise<Store> => {
     const { data } = await supabase.auth.getSession();
     const authUser = data?.session?.user;
     if (!authUser)
@@ -522,8 +716,8 @@ export default function Dashboard({ user, onBack, onLogout }) {
     const found = await safeQuery(() =>
       supabase.from("stores").select("*").eq("owner_id", authUser.id).limit(1)
     );
-    if (found.error) throw found.error;
-    if (found.data?.[0]) return found.data[0];
+    if (found.error) throw new Error(found.error.message);
+    if (found.data && found.data[0]) return found.data[0] as Store;
 
     const name = user?.name || authUser.email?.split("@")[0] || "My";
     await safeQuery(() =>
@@ -548,11 +742,12 @@ export default function Dashboard({ user, onBack, onLogout }) {
         .select("*")
         .single()
     );
-    if (made.error) throw made.error;
-    return made.data;
+    if (made.error) throw new Error(made.error.message);
+    if (!made.data) throw new Error("Could not create store");
+    return made.data as Store;
   }, [user?.name, user?.role, safeQuery]);
 
-  const ensureStore = useCallback(() => {
+  const ensureStore = useCallback((): Promise<Store> => {
     if (!storeRef.current || storeRef.current.userId !== userId) {
       const promise = createOrGetStore().catch((err) => {
         storeRef.current = null;
@@ -564,8 +759,8 @@ export default function Dashboard({ user, onBack, onLogout }) {
   }, [userId, createOrGetStore]);
 
   const fetchData = useCallback(
-    async (storeId) => {
-      const query = (table) =>
+    async (storeId: string): Promise<void> => {
+      const query = <T,>(table: string) =>
         safeQuery(() =>
           supabase
             .from(table)
@@ -574,11 +769,11 @@ export default function Dashboard({ user, onBack, onLogout }) {
             .order("created_at", { ascending: false })
             .limit(1000)
         );
+
       const [p, o, l, po] = await Promise.all([
-        query("products"),
-        query("orders"),
-        query("leads"),
-        // payouts table is optional; ignore error if it doesn't exist
+        query<Product>("products"),
+        query<Order>("orders"),
+        query<Lead>("leads"),
         safeQuery(() =>
           supabase
             .from("payouts")
@@ -588,11 +783,13 @@ export default function Dashboard({ user, onBack, onLogout }) {
             .limit(200)
         ),
       ]);
-      if (!p.error) setProducts(p.data || []);
-      if (!o.error) setOrders(o.data || []);
-      if (!l.error) setLeads(l.data || []);
-      if (!po.error) setPayouts(po.data || []);
-      const errs = [p.error, o.error, l.error].filter(Boolean);
+      if (!p.error) setProducts((p.data as Product[] | null) || []);
+      if (!o.error) setOrders((o.data as Order[] | null) || []);
+      if (!l.error) setLeads((l.data as Lead[] | null) || []);
+      if (!po.error) setPayouts((po.data as Payout[] | null) || []);
+      const errs = [p.error, o.error, l.error].filter(
+        (e): e is { message: string } => Boolean(e)
+      );
       setError(errs.length ? errs.map((e) => e.message).join(" • ") : "");
       if (!errs.length) setUpdatedAt(new Date());
     },
@@ -609,7 +806,7 @@ export default function Dashboard({ user, onBack, onLogout }) {
         await fetchData(row.id);
       })
       .catch(
-        (err) =>
+        (err: Error) =>
           alive && setError(err.message || "Could not set up your store")
       )
       .finally(() => alive && setLoading(false));
@@ -620,23 +817,24 @@ export default function Dashboard({ user, onBack, onLogout }) {
 
   useEffect(() => {
     if (!store?.id) return;
-    let timer;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const storeId = store.id;
     const refresh = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => fetchData(store.id), 300);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => fetchData(storeId), 300);
     };
-    const channel = supabase.channel(`dash-${store.id}`);
+    const channel = supabase.channel(`dash-${storeId}`);
     ["orders", "products", "leads"].forEach((table) =>
       channel.on(
         "postgres_changes",
-        { event: "*", schema: "public", table, filter: `store_id=eq.${store.id}` },
+        { event: "*", schema: "public", table, filter: `store_id=eq.${storeId}` },
         refresh
       )
     );
     channel.subscribe((status) => setLive(status === "SUBSCRIBED"));
     const poll = setInterval(refresh, 30000);
     return () => {
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       clearInterval(poll);
       supabase.removeChannel(channel);
     };
@@ -666,8 +864,8 @@ export default function Dashboard({ user, onBack, onLogout }) {
     );
   }, [orders, debouncedSearch]);
 
-  function exportCsv() {
-    const rows = [
+  function exportCsv(): void {
+    const rows: Array<Array<string | number | null | undefined>> = [
       ["Date", "Buyer", "Product", "Amount", "Status"],
       ...shownOrders.map((o) => [
         o.created_at,
@@ -685,51 +883,58 @@ export default function Dashboard({ user, onBack, onLogout }) {
     URL.revokeObjectURL(a.href);
   }
 
-  async function requireStore() {
+  async function requireStore(): Promise<Store | null> {
     try {
       const row = store || (await ensureStore());
       setStore(row);
       return row;
     } catch (err) {
-      setError(err.message);
-      fireToast(err.message);
+      const msg = err instanceof Error ? err.message : "Unknown error";
+      setError(msg);
+      fireToast(msg);
       return null;
     }
   }
 
   /* ================= ANALYTICS ================= */
-  const analytics = useMemo(() => {
+  const analytics = useMemo<Analytics>(() => {
     const paidOrders = orders.filter((o) => (o.status || "paid") === "paid");
     const pendingOrders = orders.filter((o) => o.status === "pending");
     const failedOrders = orders.filter((o) => o.status === "failed");
     const refundedOrders = orders.filter((o) => o.status === "refunded");
 
-    const payoutOf = (o) =>
+    const payoutOf = (o: Order) =>
       Number(o.seller_payout ?? Math.round(Number(o.amount || 0) * 0.8));
-    const feeOf = (o) =>
+    const feeOf = (o: Order) =>
       Number(o.platform_fee ?? Math.round(Number(o.amount || 0) * 0.2));
-    const amountOf = (o) => Number(o.amount || 0);
-    const total = (list, fn) => list.reduce((s, x) => s + fn(x), 0);
+    const amountOf = (o: Order) => Number(o.amount || 0);
+    const total = <T,>(list: T[], fn: (x: T) => number) =>
+      list.reduce((s, x) => s + fn(x), 0);
 
     const now = new Date();
     const y = now.getFullYear();
     const m = now.getMonth();
-    const within = (list, from, to) =>
+    const within = (list: Order[], from: Date, to: Date) =>
       list.filter((x) => {
         const d = new Date(x.created_at);
         return d >= from && d < to;
       });
-    const bucket = (from, to, label) => {
+    const leadsWithin = (from: Date, to: Date) =>
+      leads.filter((x) => {
+        const d = new Date(x.created_at);
+        return d >= from && d < to;
+      });
+    const bucket = (from: Date, to: Date, label: string) => {
       const os = within(paidOrders, from, to);
       return {
         label,
         sales: total(os, amountOf),
         fee: total(os, feeOf),
         profit: total(os, payoutOf),
-        leads: within(leads, from, to).length,
+        leads: leadsWithin(from, to).length,
       };
     };
-    const month = (yr, mo) =>
+    const month = (yr: number, mo: number) =>
       bucket(
         new Date(yr, mo, 1),
         new Date(yr, mo + 1, 1),
@@ -753,7 +958,16 @@ export default function Dashboard({ user, onBack, onLogout }) {
           )
     ).map((b) => ({ label: b.label, value: b.profit }));
 
-    const byTitle = {};
+    const byTitle: Record<
+      string,
+      {
+        title: string;
+        productId: string | null;
+        revenue: number;
+        sold: number;
+        earned: number;
+      }
+    > = {};
     paidOrders.forEach((o) => {
       const title = o.product_title || "Product";
       const t = (byTitle[title] ||= {
@@ -784,7 +998,7 @@ export default function Dashboard({ user, onBack, onLogout }) {
           sold: t.sold,
           price: t.revenue,
           perSale: Math.round(t.earned / t.sold),
-          image: p?.image_url,
+          image: p?.image_url ?? undefined,
         };
       });
 
@@ -877,9 +1091,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
   }, [orders, leads, products, payouts, salesRange, profitMode]);
 
   /* ================= USERS / VIP ================= */
-  const allUsers = useMemo(() => {
-    const map = new Map();
-    const ensure = (email, when) => {
+  const allUsers = useMemo<AggregatedUser[]>(() => {
+    const map = new Map<string, Omit<AggregatedUser, "isVip">>();
+    const ensure = (email: string, when: string) => {
       const prev = map.get(email) || {
         email,
         name: email.split("@")[0].replace(/[._-]/g, " "),
@@ -915,7 +1129,14 @@ export default function Dashboard({ user, onBack, onLogout }) {
 
   /* ================= ACTIVITY ================= */
   const liveActivity = useMemo(() => {
-    const list = [];
+    const list: Array<{
+      id: string;
+      icon: string;
+      color: string;
+      title: string;
+      subject: string;
+      right: string;
+    }> = [];
     orders.slice(0, 4).forEach((o) => {
       list.push({
         id: `o-${o.id}`,
@@ -970,7 +1191,7 @@ export default function Dashboard({ user, onBack, onLogout }) {
   }, [leads]);
 
   /* ================= ACTIONS ================= */
-  function resetProductForm() {
+  function resetProductForm(): void {
     setNewTitle("");
     setNewDesc("");
     setNewPrice("");
@@ -980,16 +1201,18 @@ export default function Dashboard({ user, onBack, onLogout }) {
     setImageUrlInput("");
   }
 
-  async function handleAddProduct(e) {
+  async function handleAddProduct(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     const shop = await requireStore();
     if (!shop) return;
-    if (!newTitle.trim() || Number(newPrice) < 100)
-      return fireToast("Enter title and valid price (min ₦100)");
+    if (!newTitle.trim() || Number(newPrice) < 100) {
+      fireToast("Enter title and valid price (min ₦100)");
+      return;
+    }
 
     setSaving(true);
     try {
-      let finalImageUrl = imageUrlInput.trim() || null;
+      let finalImageUrl: string | null = imageUrlInput.trim() || null;
       if (imageFile) {
         const ext = imageFile.name.split(".").pop() || "jpg";
         const path = `${user.id}/${Date.now()}.${ext}`;
@@ -1019,32 +1242,39 @@ export default function Dashboard({ user, onBack, onLogout }) {
           .select()
           .single()
       );
-      if (insErr) throw insErr;
+      if (insErr) throw new Error(insErr.message);
+      if (!inserted) throw new Error("No product returned");
 
-      setProducts((p) => [inserted, ...p]);
+      setProducts((p) => [inserted as Product, ...p]);
       setProductModal(false);
       resetProductForm();
       fireToast("Product published");
     } catch (err) {
-      fireToast(err.message || "Failed to save product");
+      fireToast(err instanceof Error ? err.message : "Failed to save product");
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleAddOrder(e) {
+  async function handleAddOrder(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     const shop = await requireStore();
     if (!shop) return;
     const amt = Number(ordAmount);
-    if (!ordCustomer.trim()) return fireToast("Buyer email is required");
-    if (!amt || amt < 100) return fireToast("Enter valid amount (min ₦100)");
+    if (!ordCustomer.trim()) {
+      fireToast("Buyer email is required");
+      return;
+    }
+    if (!amt || amt < 100) {
+      fireToast("Enter valid amount (min ₦100)");
+      return;
+    }
 
     const payout = Math.round(amt * 0.8);
     const fee = amt - payout;
 
     try {
-      const payload = {
+      const payload: Record<string, unknown> = {
         store_id: shop.id,
         buyer_email: ordCustomer.trim().toLowerCase(),
         product_title: ordProduct.trim() || "Order",
@@ -1058,9 +1288,10 @@ export default function Dashboard({ user, onBack, onLogout }) {
       const { data: inserted, error: insErr } = await safeQuery(() =>
         supabase.from("orders").insert(payload).select().single()
       );
-      if (insErr) throw insErr;
+      if (insErr) throw new Error(insErr.message);
+      if (!inserted) throw new Error("No order returned");
 
-      setOrders((o) => [inserted, ...o]);
+      setOrders((o) => [inserted as Order, ...o]);
       setOrderModal(false);
       setOrdCustomer("");
       setOrdProduct("");
@@ -1069,15 +1300,18 @@ export default function Dashboard({ user, onBack, onLogout }) {
       setOrdStatus("pending");
       fireToast("Order recorded");
     } catch (err) {
-      fireToast(err.message || "Failed to save order");
+      fireToast(err instanceof Error ? err.message : "Failed to save order");
     }
   }
 
-  async function handleLogLike(e) {
+  async function handleLogLike(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     const shop = await requireStore();
     if (!shop) return;
-    if (!likeEmail.trim()) return fireToast("Enter visitor email");
+    if (!likeEmail.trim()) {
+      fireToast("Enter visitor email");
+      return;
+    }
     try {
       const { data: inserted, error: insErr } = await safeQuery(() =>
         supabase
@@ -1090,71 +1324,84 @@ export default function Dashboard({ user, onBack, onLogout }) {
           .select()
           .single()
       );
-      if (insErr) throw insErr;
-      setLeads((l) => [inserted, ...l]);
+      if (insErr) throw new Error(insErr.message);
+      if (!inserted) throw new Error("No lead returned");
+      setLeads((l) => [inserted as Lead, ...l]);
       setLikeModal(false);
       setLikeEmail("");
       fireToast("Like / Lead logged");
     } catch (err) {
-      fireToast(err.message || "Failed to save lead");
+      fireToast(err instanceof Error ? err.message : "Failed to save lead");
     }
   }
 
-  async function updateOrderStatus(orderId, status) {
+  async function updateOrderStatus(
+    orderId: string,
+    status: OrderStatus
+  ): Promise<void> {
     const { error: upErr } = await safeQuery(() =>
       supabase.from("orders").update({ status }).eq("id", orderId)
     );
-    if (upErr) return fireToast(upErr.message);
+    if (upErr) {
+      fireToast(upErr.message);
+      return;
+    }
     setOrders((list) =>
       list.map((o) => (o.id === orderId ? { ...o, status } : o))
     );
     fireToast(`Order marked ${status}`);
   }
 
-  async function deleteProduct(id) {
+  async function deleteProduct(id: string): Promise<void> {
     const { error: delErr } = await safeQuery(() =>
       supabase.from("products").delete().eq("id", id)
     );
-    if (delErr) return fireToast(delErr.message);
+    if (delErr) {
+      fireToast(delErr.message);
+      return;
+    }
     setProducts((list) => list.filter((x) => x.id !== id));
     setConfirmDelete(null);
     fireToast("Product deleted");
   }
 
-  async function handlePayout(e) {
+  async function handlePayout(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     const shop = await requireStore();
     if (!shop) return;
     const amt = Number(payoutAmount);
-    if (!amt || amt < 100) return fireToast("Enter valid amount (min ₦100)");
-    if (amt > analytics.availableBalance)
-      return fireToast(
-        `Amount exceeds available balance (${money(analytics.availableBalance)})`
+    if (!amt || amt < 100) {
+      fireToast("Enter valid amount (min ₦100)");
+      return;
+    }
+    if (amt > analytics.availableBalance) {
+      fireToast(
+        `Amount exceeds available balance (${money(
+          analytics.availableBalance
+        )})`
       );
+      return;
+    }
 
     setPayingOut(true);
     try {
-      // Insert a pending payout request; a server-side function would
-      // actually transfer funds and flip status to 'paid'.
       const { data: inserted, error: insErr } = await safeQuery(() =>
         supabase
           .from("payouts")
-          .insert({
-            store_id: shop.id,
-            amount: amt,
-            status: "requested",
-          })
+          .insert({ store_id: shop.id, amount: amt, status: "requested" })
           .select()
           .single()
       );
-      if (insErr) throw insErr;
-      setPayouts((p) => [inserted, ...p]);
+      if (insErr) throw new Error(insErr.message);
+      if (!inserted) throw new Error("No payout returned");
+      setPayouts((p) => [inserted as Payout, ...p]);
       setPayoutAmount("");
       fireToast("Payout requested — you'll be notified when processed");
     } catch (err) {
       fireToast(
-        err.message ||
-          "Payouts are not connected yet. Nothing was sent. (Create a `payouts` table to enable requests.)"
+        err instanceof Error
+          ? err.message
+          : "Payouts are not connected yet. Nothing was sent. (Create a `payouts` table to enable requests.)"
       );
     } finally {
       setPayingOut(false);
@@ -1201,7 +1448,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
             <button
               type="button"
               onClick={() => setSidebarCollapsed((c) => !c)}
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={
+                sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+              }
               className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 text-slate-400 grid place-items-center hover:text-white"
             >
               <i
@@ -1229,8 +1478,12 @@ export default function Dashboard({ user, onBack, onLogout }) {
                       : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
                   }`}
                 >
-                  <i className={`fa-solid ${item.icon} text-xs w-4 text-center`} />
-                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                  <i
+                    className={`fa-solid ${item.icon} text-xs w-4 text-center`}
+                  />
+                  {!sidebarCollapsed && (
+                    <span className="truncate">{item.label}</span>
+                  )}
                   {!sidebarCollapsed &&
                     item.id === "pending" &&
                     analytics.pendingOrders.length > 0 && (
@@ -1361,7 +1614,6 @@ export default function Dashboard({ user, onBack, onLogout }) {
           </div>
         </header>
 
-        {/* Mobile tab scroll (kept, but no longer duplicated with bottom nav for the same tabs) */}
         <div className="lg:hidden flex gap-2 overflow-x-auto px-4 py-2.5 border-b border-white/[0.06] bg-[#08111f]">
           {SIDEBAR_ITEMS.map((t) => (
             <button
@@ -1429,7 +1681,6 @@ export default function Dashboard({ user, onBack, onLogout }) {
                 </button>
               </div>
 
-              {/* KPI row with sparkline + delta */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {analytics.kpis.map((k) => (
                   <div key={k.label} className={cardCls}>
@@ -1447,14 +1698,15 @@ export default function Dashboard({ user, onBack, onLogout }) {
                 ))}
               </div>
 
-              {/* ROW 1 */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div className="lg:col-span-4 relative bg-gradient-to-br from-[#ff7a00] via-[#ff8a1f] to-[#ff6a00] text-[#0b1c30] rounded-[22px] p-5 overflow-hidden shadow-xl flex flex-col justify-between min-h-[230px]">
                   <div className="absolute -right-12 -bottom-12 w-48 h-48 rounded-full border border-[#0b1c30]/10 pointer-events-none" />
                   <div className="absolute -right-6 -bottom-6 w-36 h-36 rounded-full border border-[#0b1c30]/10 pointer-events-none" />
 
                   <div className="flex justify-between items-start relative z-10">
-                    <span className="text-sm font-extrabold">Total Earnings</span>
+                    <span className="text-sm font-extrabold">
+                      Total Earnings
+                    </span>
                     <button
                       type="button"
                       onClick={() => setPayoutModal(true)}
@@ -1484,12 +1736,15 @@ export default function Dashboard({ user, onBack, onLogout }) {
                       onClick={() => setPayoutModal(true)}
                       className="px-3 py-1.5 rounded-full bg-[#0b1c30] text-white text-[0.7rem] inline-flex items-center gap-1.5 hover:bg-[#132a47] transition"
                     >
-                      View Payout <i className="fa-solid fa-arrow-right text-[0.6rem]" />
+                      View Payout{" "}
+                      <i className="fa-solid fa-arrow-right text-[0.6rem]" />
                     </button>
                   </div>
                 </div>
 
-                <div className={`${cardCls} lg:col-span-4 flex flex-col justify-between`}>
+                <div
+                  className={`${cardCls} lg:col-span-4 flex flex-col justify-between`}
+                >
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-bold text-slate-200">
@@ -1522,14 +1777,18 @@ export default function Dashboard({ user, onBack, onLogout }) {
                   />
                 </div>
 
-                <div className={`${cardCls} lg:col-span-4 flex flex-col justify-between`}>
+                <div
+                  className={`${cardCls} lg:col-span-4 flex flex-col justify-between`}
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-bold text-slate-200">
                       Sales Overview
                     </span>
                     <select
                       value={salesRange}
-                      onChange={(e) => setSalesRange(e.target.value)}
+                      onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                        setSalesRange(e.target.value)
+                      }
                       aria-label="Sales range"
                       className="px-2.5 py-1 rounded-full bg-[#132238] border border-white/10 text-[11px] font-bold text-slate-200 outline-none"
                     >
@@ -1547,7 +1806,7 @@ export default function Dashboard({ user, onBack, onLogout }) {
 
                   <AreaChart
                     ariaLabel="Sales and leads trend"
-                    data={analytics.series}
+                    data={analytics.series as unknown as ChartDatum[]}
                     keys={[
                       ["sales", "#ff7a00"],
                       ["leads", "#22c55e"],
@@ -1559,11 +1818,12 @@ export default function Dashboard({ user, onBack, onLogout }) {
                 </div>
               </div>
 
-              {/* ROW 1.5: Funnel + rates */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className={`${cardCls} md:col-span-2`}>
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-extrabold">Conversion Funnel</h3>
+                    <h3 className="text-sm font-extrabold">
+                      Conversion Funnel
+                    </h3>
                     <span className="text-[11px] text-slate-400">
                       {analytics.conversionRate !== null
                         ? `${analytics.conversionRate}% lead→paid`
@@ -1572,16 +1832,35 @@ export default function Dashboard({ user, onBack, onLogout }) {
                   </div>
                   {(() => {
                     const stages = [
-                      { label: "New leads", value: analytics.leadStats.new, color: "bg-slate-500" },
-                      { label: "Warm leads", value: analytics.leadStats.warm, color: "bg-amber-400" },
-                      { label: "Converted", value: analytics.leadStats.closed, color: "bg-[#16a34a]" },
-                      { label: "Paid orders", value: analytics.paidOrders.length, color: "bg-[#ff7a00]" },
+                      {
+                        label: "New leads",
+                        value: analytics.leadStats.new,
+                        color: "bg-slate-500",
+                      },
+                      {
+                        label: "Warm leads",
+                        value: analytics.leadStats.warm,
+                        color: "bg-amber-400",
+                      },
+                      {
+                        label: "Converted",
+                        value: analytics.leadStats.closed,
+                        color: "bg-[#16a34a]",
+                      },
+                      {
+                        label: "Paid orders",
+                        value: analytics.paidOrders.length,
+                        color: "bg-[#ff7a00]",
+                      },
                     ];
                     const max = Math.max(...stages.map((s) => s.value), 1);
                     return (
                       <div className="space-y-2.5">
                         {stages.map((s) => (
-                          <div key={s.label} className="flex items-center gap-3 text-xs">
+                          <div
+                            key={s.label}
+                            className="flex items-center gap-3 text-xs"
+                          >
                             <span className="w-24 text-slate-400 font-bold">
                               {s.label}
                             </span>
@@ -1617,7 +1896,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
                     </div>
                     <div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Failed / refunded</span>
+                        <span className="text-slate-400">
+                          Failed / refunded
+                        </span>
                         <b>{analytics.failedRate}%</b>
                       </div>
                       <p className="text-[10px] text-slate-500 mt-0.5">
@@ -1637,11 +1918,14 @@ export default function Dashboard({ user, onBack, onLogout }) {
                 </div>
               </div>
 
-              {/* ROW 2 */}
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4">
-                <div className={`${cardCls} xl:col-span-3 flex flex-col justify-between`}>
+                <div
+                  className={`${cardCls} xl:col-span-3 flex flex-col justify-between`}
+                >
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-extrabold">Top Selling Products</h3>
+                    <h3 className="text-sm font-extrabold">
+                      Top Selling Products
+                    </h3>
                     <button
                       type="button"
                       onClick={() => setActiveTab("products")}
@@ -1667,13 +1951,19 @@ export default function Dashboard({ user, onBack, onLogout }) {
                   ) : (
                     <div className="space-y-3">
                       {analytics.displayTopProducts.map((p, idx) => (
-                        <div key={p.id || idx} className="flex items-center gap-3">
+                        <div
+                          key={p.id || idx}
+                          className="flex items-center gap-3"
+                        >
                           {p.image && !brokenImages[p.id] ? (
                             <img
                               src={p.image}
                               alt={p.title}
                               onError={() =>
-                                setBrokenImages((b) => ({ ...b, [p.id]: true }))
+                                setBrokenImages((b) => ({
+                                  ...b,
+                                  [p.id]: true,
+                                }))
                               }
                               className="w-11 h-11 rounded-xl object-cover flex-shrink-0 bg-[#132238]"
                             />
@@ -1700,12 +1990,18 @@ export default function Dashboard({ user, onBack, onLogout }) {
                   )}
                 </div>
 
-                <div className={`${cardCls} xl:col-span-4 flex flex-col justify-between`}>
+                <div
+                  className={`${cardCls} xl:col-span-4 flex flex-col justify-between`}
+                >
                   <div className="flex flex-wrap items-center gap-2 mb-3">
-                    <h3 className="text-sm font-extrabold mr-auto">Monthly Profit</h3>
+                    <h3 className="text-sm font-extrabold mr-auto">
+                      Monthly Profit
+                    </h3>
                     <select
                       value={profitMode}
-                      onChange={(e) => setProfitMode(e.target.value)}
+                      onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                        setProfitMode(e.target.value)
+                      }
                       aria-label="Profit mode"
                       className="px-3 py-1 rounded-full bg-[#ff7a00] text-white text-[10px] font-extrabold outline-none"
                     >
@@ -1720,7 +2016,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
                   />
                 </div>
 
-                <div className={`${cardCls} xl:col-span-3 flex flex-col justify-between`}>
+                <div
+                  className={`${cardCls} xl:col-span-3 flex flex-col justify-between`}
+                >
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-extrabold">Recent Orders</h3>
                     <button
@@ -1763,11 +2061,14 @@ export default function Dashboard({ user, onBack, onLogout }) {
                                 {(o.buyer_email || "Customer").split("@")[0]}
                               </b>
                               <span className="text-[10px] text-slate-400 block truncate">
-                                {o.product_title || "Order"} • {timeAgo(o.created_at)}
+                                {o.product_title || "Order"} •{" "}
+                                {timeAgo(o.created_at)}
                               </span>
                             </div>
                             <div className="text-right flex-shrink-0">
-                              <b className="block text-xs">{money(o.amount)}</b>
+                              <b className="block text-xs">
+                                {money(o.amount)}
+                              </b>
                               <span
                                 className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-extrabold ${
                                   STATUS_TONES[status] ||
@@ -1784,10 +2085,13 @@ export default function Dashboard({ user, onBack, onLogout }) {
                   )}
                 </div>
 
-                <div className={`${cardCls} xl:col-span-2 flex flex-col justify-between`}>
+                <div
+                  className={`${cardCls} xl:col-span-2 flex flex-col justify-between`}
+                >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-xs font-extrabold flex items-center gap-1.5">
-                      <i className="fa-solid fa-heart text-rose-400" /> Likes & Leads
+                      <i className="fa-solid fa-heart text-rose-400" /> Likes &
+                      Leads
                     </span>
                     <button
                       type="button"
@@ -1828,7 +2132,8 @@ export default function Dashboard({ user, onBack, onLogout }) {
                         ))}
                       </div>
                       <span className="text-[10px] font-bold text-slate-300">
-                        {analytics.leadStats.new + analytics.leadStats.warm} active
+                        {analytics.leadStats.new + analytics.leadStats.warm}{" "}
+                        active
                       </span>
                     </div>
                     <AreaChart
@@ -1844,7 +2149,6 @@ export default function Dashboard({ user, onBack, onLogout }) {
                 </div>
               </div>
 
-              {/* ROW 3 */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className={cardCls}>
                   <div className="flex items-center justify-between mb-3">
@@ -1858,7 +2162,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
                     </button>
                   </div>
                   {communityMessages.length === 0 ? (
-                    <p className="text-xs text-slate-500 py-4">No visitors yet.</p>
+                    <p className="text-xs text-slate-500 py-4">
+                      No visitors yet.
+                    </p>
                   ) : (
                     <div className="space-y-3">
                       {communityMessages.map((m, i) => (
@@ -1902,7 +2208,8 @@ export default function Dashboard({ user, onBack, onLogout }) {
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-extrabold">Live Activity</h3>
                     <span className="text-[11px] font-extrabold text-[#4ade80] inline-flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#16a34a]" /> Live
+                      <span className="w-2 h-2 rounded-full bg-[#16a34a]" />{" "}
+                      Live
                     </span>
                   </div>
                   {liveActivity.length === 0 ? (
@@ -1961,7 +2268,10 @@ export default function Dashboard({ user, onBack, onLogout }) {
                               src={p.image_url}
                               alt={p.title}
                               onError={() =>
-                                setBrokenImages((b) => ({ ...b, [p.id]: true }))
+                                setBrokenImages((b) => ({
+                                  ...b,
+                                  [p.id]: true,
+                                }))
                               }
                               className="w-11 h-11 rounded-lg object-cover flex-shrink-0"
                             />
@@ -2044,22 +2354,31 @@ export default function Dashboard({ user, onBack, onLogout }) {
                         </div>
                         {u.isVip && (
                           <span className="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-extrabold inline-flex items-center gap-1">
-                            <i className="fa-solid fa-crown text-[0.6rem]" /> VIP
+                            <i className="fa-solid fa-crown text-[0.6rem]" />{" "}
+                            VIP
                           </span>
                         )}
                       </div>
                       <div className="grid grid-cols-3 gap-2 text-center pt-2 border-t border-white/[0.06] text-xs">
                         <div>
                           <b className="block text-[#4ade80]">{u.orders}</b>
-                          <span className="text-[10px] text-slate-500">Orders</span>
+                          <span className="text-[10px] text-slate-500">
+                            Orders
+                          </span>
                         </div>
                         <div>
-                          <b className="block text-[#ff7a00]">{money(u.spent)}</b>
-                          <span className="text-[10px] text-slate-500">Spent</span>
+                          <b className="block text-[#ff7a00]">
+                            {money(u.spent)}
+                          </b>
+                          <span className="text-[10px] text-slate-500">
+                            Spent
+                          </span>
                         </div>
                         <div>
                           <b className="block text-amber-300">{u.pending}</b>
-                          <span className="text-[10px] text-slate-500">Pending</span>
+                          <span className="text-[10px] text-slate-500">
+                            Pending
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -2072,7 +2391,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
           {/* ================= PENDING ================= */}
           {!pending && activeTab === "pending" && (
             <div className={cardCls}>
-              <h2 className="text-lg font-extrabold mb-1">Pending Transactions</h2>
+              <h2 className="text-lg font-extrabold mb-1">
+                Pending Transactions
+              </h2>
               <p className="text-xs text-slate-400 mb-4">
                 Orders awaiting confirmation ({analytics.pendingOrders.length})
               </p>
@@ -2259,7 +2580,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
                         <span className="text-[10px] font-extrabold uppercase text-[#ff7a00]">
                           {p.category}
                         </span>
-                        <b className="text-sm font-extrabold mt-0.5">{p.title}</b>
+                        <b className="text-sm font-extrabold mt-0.5">
+                          {p.title}
+                        </b>
                         <p className="text-xs text-slate-400 mt-1 flex-1 line-clamp-2">
                           {p.description || "No description"}
                         </p>
@@ -2321,7 +2644,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
               <div className="flex gap-2 mb-3">
                 <input
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                    setSearch(e.target.value)
+                  }
                   placeholder="Search buyer, product or status"
                   aria-label="Search orders"
                   className="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[#060d19] border border-white/10 text-sm"
@@ -2530,7 +2855,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
             <input
               type="text"
               value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setNewTitle(e.target.value)
+              }
               placeholder="Digital Marketing Mastery"
               required
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
@@ -2542,7 +2869,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
             </label>
             <textarea
               value={newDesc}
-              onChange={(e) => setNewDesc(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+                setNewDesc(e.target.value)
+              }
               rows={2}
               placeholder="What buyers get..."
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
@@ -2557,7 +2886,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
                 type="number"
                 min="100"
                 value={newPrice}
-                onChange={(e) => setNewPrice(e.target.value)}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  setNewPrice(e.target.value)
+                }
                 placeholder="28500"
                 required
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
@@ -2569,7 +2900,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
               </label>
               <select
                 value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
+                onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                  setNewCategory(e.target.value)
+                }
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
               >
                 {CATEGORY_OPTIONS.map((c) => (
@@ -2588,7 +2921,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
               type="number"
               min="0"
               value={newStock}
-              onChange={(e) => setNewStock(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setNewStock(e.target.value)
+              }
               placeholder="Leave empty for unlimited"
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
             />
@@ -2600,13 +2935,17 @@ export default function Dashboard({ user, onBack, onLogout }) {
             <input
               type="file"
               accept="image/*"
-              onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setImageFile(e.target.files?.[0] || null)
+              }
               className="w-full text-xs text-slate-400"
             />
             <input
               type="url"
               value={imageUrlInput}
-              onChange={(e) => setImageUrlInput(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setImageUrlInput(e.target.value)
+              }
               placeholder="https://..."
               className="mt-2 w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
             />
@@ -2617,7 +2956,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
                     src={imageUrlInput}
                     alt="Preview"
                     className="w-full h-full object-cover"
-                    onError={(e) => (e.currentTarget.style.display = "none")}
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
                   />
                 ) : (
                   <span className="text-[10px] text-slate-400">
@@ -2652,7 +2993,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
             <input
               type="email"
               value={ordCustomer}
-              onChange={(e) => setOrdCustomer(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setOrdCustomer(e.target.value)
+              }
               placeholder="adaeze@example.com"
               required
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
@@ -2665,7 +3008,7 @@ export default function Dashboard({ user, onBack, onLogout }) {
               </label>
               <select
                 value={ordProductId}
-                onChange={(e) => {
+                onChange={(e: ChangeEvent<HTMLSelectElement>) => {
                   setOrdProductId(e.target.value);
                   const p = products.find((x) => x.id === e.target.value);
                   if (p) {
@@ -2691,7 +3034,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
             <input
               type="text"
               value={ordProduct}
-              onChange={(e) => setOrdProduct(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setOrdProduct(e.target.value)
+              }
               placeholder="Digital Marketing Mastery"
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
             />
@@ -2705,7 +3050,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
                 type="number"
                 min="100"
                 value={ordAmount}
-                onChange={(e) => setOrdAmount(e.target.value)}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  setOrdAmount(e.target.value)
+                }
                 placeholder="12000"
                 required
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
@@ -2717,7 +3064,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
               </label>
               <select
                 value={ordStatus}
-                onChange={(e) => setOrdStatus(e.target.value)}
+                onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                  setOrdStatus(e.target.value as OrderStatus)
+                }
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
               >
                 <option value="pending">Pending</option>
@@ -2752,7 +3101,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
             <input
               type="email"
               value={likeEmail}
-              onChange={(e) => setLikeEmail(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setLikeEmail(e.target.value)
+              }
               placeholder="fatima@example.com"
               required
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
@@ -2764,7 +3115,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
             </label>
             <select
               value={likeStatus}
-              onChange={(e) => setLikeStatus(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                setLikeStatus(e.target.value as LeadStatus)
+              }
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
             >
               <option value="new">New View</option>
@@ -2810,7 +3163,9 @@ export default function Dashboard({ user, onBack, onLogout }) {
               min="100"
               max={analytics.availableBalance}
               value={payoutAmount}
-              onChange={(e) => setPayoutAmount(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                setPayoutAmount(e.target.value)
+              }
               placeholder="10000"
               required
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
