@@ -322,10 +322,7 @@ function HeroSection({ onGoSignup, onLeadCaptured }) {
   }
 
   return (
-    <section
-      id="top"
-      className="relative overflow-hidden bg-[#070b14] text-white"
-    >
+    <section className="relative overflow-hidden bg-[#070b14] text-white">
       {/* Ambient gradient orbs */}
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute -top-40 -left-32 w-[520px] h-[520px] rounded-full bg-[#ff7a00]/25 blur-[120px]" />
@@ -555,23 +552,23 @@ function HeroSection({ onGoSignup, onLeadCaptured }) {
 function BentoStats() {
   const TILES = [
     {
-      value: "12k+",
-      label: "Active creators",
-      sub: "Learning, launching, earning on SmartPick",
-      bg: "bg-[#ff7a00] text-white",
-      icon: "fa-users",
-    },
-    {
       value: "80%",
       label: "Seller payout",
       sub: "You keep 80% of every sale. We take 20%.",
-      bg: "bg-[#16a34a] text-white",
+      bg: "bg-[#ff7a00] text-white",
       icon: "fa-percent",
     },
     {
-      value: "₦4.2M",
-      label: "Paid out last month",
-      sub: "Real payouts to real Nigerian sellers",
+      value: "5 min",
+      label: "Store setup",
+      sub: "Add a product, get your link, start sharing.",
+      bg: "bg-[#16a34a] text-white",
+      icon: "fa-bolt",
+    },
+    {
+      value: "₦0",
+      label: "Monthly fees",
+      sub: "No subscription. We only earn when you earn.",
       bg: "bg-white text-[#0b1c30] border border-slate-200",
       icon: "fa-money-bill-transfer",
     },
@@ -1073,16 +1070,16 @@ function Footer({ onGoSignup, fireToast }) {
 
           <div>
             <h4 className="text-white font-extrabold text-sm mb-4">Support</h4>
-            <a href="#resources" className="block mb-2.5 hover:text-white transition">
+            <a href="mailto:support@smartpick.app" className="block mb-2.5 hover:text-white transition">
               Help & Support
             </a>
-            <a href="#resources" className="block mb-2.5 hover:text-white transition">
+            <a href="mailto:support@smartpick.app" className="block mb-2.5 hover:text-white transition">
               FAQs
             </a>
-            <a href="#resources" className="block mb-2.5 hover:text-white transition">
+            <a href="mailto:legal@smartpick.app" className="block mb-2.5 hover:text-white transition">
               Terms
             </a>
-            <a href="#resources" className="block mb-2.5 hover:text-white transition">
+            <a href="mailto:legal@smartpick.app" className="block mb-2.5 hover:text-white transition">
               Privacy
             </a>
           </div>
@@ -1129,6 +1126,22 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [activeSection, setActiveSection] = useState("top");
 
+  // Handoff values captured from Hero / Footer
+  const [leadEmail, setLeadEmail] = useState(() => {
+    try {
+      return localStorage.getItem("sp_lead_email") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [claimHandle, setClaimHandle] = useState(() => {
+    try {
+      return localStorage.getItem("sp_claim_handle") || "";
+    } catch {
+      return "";
+    }
+  });
+
   const fireToast = useCallback((msg) => {
     setToast(msg);
     setTimeout(() => setToast(""), 2400);
@@ -1161,7 +1174,6 @@ export default function App() {
           email: u.email,
           role: u.user_metadata?.role || "seller",
         });
-        // Restore intended destination after OAuth redirect
         let intended = null;
         try {
           intended = sessionStorage.getItem("sp_post_auth_view");
@@ -1250,11 +1262,14 @@ export default function App() {
     }
   };
 
+  /* ================= FULL-PAGE LOGIN / SIGNUP VIEW ================= */
   if (view === "login" || view === "signup") {
     return (
       <>
         <Login
           initialMode={view}
+          initialEmail={leadEmail}
+          initialHandle={claimHandle}
           onSuccess={handleLoginSuccess}
           onBack={() => setView("home")}
         />
@@ -1263,12 +1278,15 @@ export default function App() {
     );
   }
 
+  /* ================= FULL-PAGE DASHBOARD VIEW ================= */
   if (view === "dashboard") {
     if (!user) {
       return (
         <>
           <Login
             initialMode="login"
+            initialEmail={leadEmail}
+            initialHandle={claimHandle}
             onSuccess={handleLoginSuccess}
             onBack={() => setView("home")}
           />
@@ -1288,11 +1306,20 @@ export default function App() {
     );
   }
 
+  /* ================= HOME VIEW ================= */
   return (
     <div
       id="top"
       className="min-h-screen bg-[#fbfaf8] font-sans text-slate-800 antialiased"
     >
+      {/* Skip to content for accessibility */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[300] focus:px-4 focus:py-2 focus:bg-[#ff7a00] focus:text-white focus:rounded-lg focus:text-xs focus:font-bold"
+      >
+        Skip to content
+      </a>
+
       <Header
         onToggleMenu={() => setMenuOpen((o) => !o)}
         menuOpen={menuOpen}
@@ -1315,10 +1342,13 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      <main>
+      <main id="main-content">
         <HeroSection
           onGoSignup={goSignup}
-          onLeadCaptured={(email) => fireToast(`Saved ${email} — let's finish signup`)}
+          onLeadCaptured={(email) => {
+            setLeadEmail(email);
+            fireToast(`Saved ${email} — let's finish signup`);
+          }}
         />
         <BentoStats />
         <HowItWorks onGoSignup={goSignup} />
@@ -1326,7 +1356,13 @@ export default function App() {
         <ProductStrip onGoSignup={goSignup} />
       </main>
 
-      <Footer onGoSignup={goSignup} fireToast={fireToast} />
+      <Footer
+        onGoSignup={(handleFromFooter) => {
+          if (handleFromFooter) setClaimHandle(handleFromFooter);
+          goSignup();
+        }}
+        fireToast={fireToast}
+      />
 
       <Toast message={toast} />
     </div>
