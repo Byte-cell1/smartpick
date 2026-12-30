@@ -1,18 +1,62 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Login from "./Login.jsx";
 import Dashboard from "./Dashboard.jsx";
 import { supabase } from "./supabaseClient";
+
+/* ================= CONSTANTS ================= */
+const LOCALE = "en-NG";
+const money = (n) =>
+  "₦" + Number(n || 0).toLocaleString(LOCALE, { maximumFractionDigits: 0 });
+
+const FALLBACK_PRODUCTS = [
+  {
+    id: "demo-1",
+    title: "Affiliate Foundations",
+    category: "course",
+    description: "Pick your first winning product.",
+    price: 7500,
+    image_url:
+      "https://images.unsplash.com/photo-1552664730-d307ca884978?w=600&q=80",
+  },
+  {
+    id: "demo-2",
+    title: "Traffic Mastery",
+    category: "course",
+    description: "Blog, TikTok, and WhatsApp funnels.",
+    price: 9000,
+    image_url:
+      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&q=80",
+  },
+  {
+    id: "demo-3",
+    title: "Analytics & Scaling",
+    category: "course",
+    description: "Double down on what works.",
+    price: 12000,
+    image_url:
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&q=80",
+  },
+  {
+    id: "demo-4",
+    title: "Profit Tracker Sheet",
+    category: "template",
+    description: "Track profit, loss, and cash flow.",
+    price: 3900,
+    image_url:
+      "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=500&q=80",
+  },
+];
 
 /* ================= BRAND ================= */
 function Brand({ dark = false }) {
   return (
     <a
       href="#top"
-      className={`flex items-center gap-2 font-extrabold text-lg flex-shrink-0 ${
+      className={`flex items-center gap-2.5 font-extrabold text-lg tracking-tight flex-shrink-0 ${
         dark ? "text-white" : "text-[#0b1c30]"
       }`}
     >
-      <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0b1c30] via-[#16a34a] to-[#ff7a00] text-white grid place-items-center text-sm shadow-sm">
+      <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0b1c30] via-[#16a34a] to-[#ff7a00] text-white grid place-items-center text-sm shadow-sm">
         <i className="fa-solid fa-bolt" />
       </span>
       <span>
@@ -51,33 +95,50 @@ function HamburgerIcon({ open = false }) {
   );
 }
 
-/* ================= HEADER (Left-aligned nav + Centnre Auth) ================= */
+/* ================= HEADER (Left-aligned nav + authReady guard) ================= */
 function Header({
   onToggleMenu,
   menuOpen,
   user,
+  authReady,
   onGoLogin,
   onGoSignup,
   onGoDashboard,
   onLogout,
+  activeSection,
 }) {
   return (
     <header className="sticky top-0 z-50 bg-[#c4c8ce]/95 backdrop-blur-xl border-b border-black/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-6">
         <Brand />
 
-        {/* Left-aligned own nav links */}
         <nav className="hidden md:flex items-center gap-7 text-[13px] font-semibold text-[#1e293b] ml-4">
-          <a href="#top" className="hover:text-black transition">
+          <a
+            href="#top"
+            aria-current={activeSection === "top" ? "page" : undefined}
+            className="hover:text-black transition"
+          >
             Home
           </a>
-          <a href="#fan" className="hover:text-black transition">
+          <a
+            href="#fan"
+            aria-current={activeSection === "fan" ? "page" : undefined}
+            className="hover:text-black transition"
+          >
             Features
           </a>
-          <a href="#resources" className="hover:text-black transition">
+          <a
+            href="#resources"
+            aria-current={activeSection === "resources" ? "page" : undefined}
+            className="hover:text-black transition"
+          >
             Resources
           </a>
-          <a href="#products" className="hover:text-black transition">
+          <a
+            href="#products"
+            aria-current={activeSection === "products" ? "page" : undefined}
+            className="hover:text-black transition"
+          >
             Products
           </a>
           <button
@@ -89,7 +150,12 @@ function Header({
         </nav>
 
         <div className="ml-auto flex items-center gap-2.5">
-          {user ? (
+          {!authReady ? (
+            <div className="hidden sm:flex items-center gap-2">
+              <span className="w-20 h-9 rounded-full bg-black/10 animate-pulse" />
+              <span className="w-24 h-9 rounded-full bg-black/10 animate-pulse" />
+            </div>
+          ) : user ? (
             <div className="flex items-center gap-2">
               <button
                 onClick={onGoDashboard}
@@ -142,6 +208,7 @@ function MobileDrawer({
   open,
   onClose,
   user,
+  authReady,
   onGoLogin,
   onGoSignup,
   onGoDashboard,
@@ -154,7 +221,7 @@ function MobileDrawer({
         className="fixed inset-0 top-16 bg-black/50 z-40 md:hidden"
         onClick={onClose}
       />
-      <nav className="fixed top-16 left-0 right-0 bg-[#0a0a0a] text-white border-b border-white/10 z-50 md:hidden shadow-2xl p-4">
+      <nav className="fixed top-16 left-0 right-0 bg-[#0a0a0a] text-white border-b border-white/10 z-50 md:hidden shadow-2xl p-4 overscroll-contain">
         <a
           href="#top"
           onClick={onClose}
@@ -195,7 +262,7 @@ function MobileDrawer({
 
         <div className="h-px bg-white/10 my-2" />
 
-        {user ? (
+        {!authReady ? null : user ? (
           <button
             onClick={() => {
               onClose();
@@ -232,122 +299,254 @@ function MobileDrawer({
   );
 }
 
-/* ================= ORIGINAL HERO SECTION (Restored) ================= */
-function HeroSection({ onGoSignup }) {
+/* ================= DARK THEME HERO SECTION ================= */
+function HeroSection({ onGoSignup, onLeadCaptured }) {
   const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+
+  function submitEmail(e) {
+    e.preventDefault();
+    const trimmed = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError("Enter a valid email address");
+      return;
+    }
+    setError("");
+    try {
+      localStorage.setItem("sp_lead_email", trimmed);
+    } catch {
+      /* ignore quota errors */
+    }
+    onLeadCaptured?.(trimmed);
+    onGoSignup();
+  }
+
   return (
     <section
-      id="courses"
-      className="relative overflow-hidden bg-[#fbfaf8] py-14 md:py-20 border-b border-slate-100"
+      id="top"
+      className="relative overflow-hidden bg-[#070b14] text-white"
     >
-      <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-[1.05fr_0.95fr] gap-12 items-center">
+      {/* Ambient gradient orbs */}
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-40 -left-32 w-[520px] h-[520px] rounded-full bg-[#ff7a00]/25 blur-[120px]" />
+        <div className="absolute top-20 right-[-120px] w-[460px] h-[460px] rounded-full bg-[#16a34a]/20 blur-[120px]" />
+        <div className="absolute bottom-[-200px] left-1/3 w-[400px] h-[400px] rounded-full bg-[#3b82f6]/15 blur-[120px]" />
+        <div
+          className="absolute inset-0 opacity-[0.04]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
+            backgroundSize: "48px 48px",
+          }}
+        />
+      </div>
+
+      <div className="relative max-w-6xl mx-auto px-6 pt-16 pb-24 md:pt-24 md:pb-32 grid lg:grid-cols-[1.05fr_0.95fr] gap-12 items-center">
+        {/* LEFT — copy + email */}
         <div>
-          <h1 className="text-4xl md:text-[3.2rem] font-extrabold tracking-tight text-[#0b1c30] leading-[1.12] mb-5">
-            We Make Your Business More Effectively
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-bold text-slate-300 mb-6">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#ff7a00] animate-pulse" />
+            Built for Nigerian creators
+          </span>
+
+          <h1 className="text-4xl md:text-[3.4rem] font-extrabold tracking-tight leading-[1.08] mb-5">
+            Turn your audience into a{" "}
+            <span className="bg-gradient-to-r from-[#ff7a00] via-[#ffb347] to-[#ff7a00] bg-clip-text text-transparent">
+              profitable
+            </span>{" "}
+            digital store.
           </h1>
-          <p className="text-slate-500 text-sm md:text-base leading-relaxed max-w-md mb-8">
-            SmartPick helps you build a profitable affiliate business, manage
-            your digital store, and scale your traffic with proven tools —
-            without the guesswork.
+
+          <p className="text-slate-300 text-sm md:text-base leading-relaxed max-w-md mb-8">
+            SmartPick gives you the courses, the storefront, and the payouts —
+            so you can start earning from what you already know.
           </p>
 
+          {/* Email capture */}
           <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (email.trim()) onGoSignup();
-            }}
-            className="bg-white p-2 pl-4 rounded-full border border-slate-200 shadow-lg shadow-slate-200/60 flex items-center max-w-md mb-10"
+            onSubmit={submitEmail}
+            noValidate
+            className="flex items-center gap-2 p-1.5 pl-5 rounded-full bg-white/[0.06] border border-white/10 backdrop-blur max-w-md mb-2 focus-within:border-[#ff7a00]/60 transition"
           >
-            <i className="fa-regular fa-envelope text-slate-400 mr-3 text-sm" />
+            <i className="fa-regular fa-envelope text-slate-400 text-sm" />
             <input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError("");
+              }}
               placeholder="Enter your email..."
-              className="flex-1 text-sm bg-transparent focus:outline-none text-[#0b1c30] placeholder:text-slate-400"
+              aria-label="Email address"
+              className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none min-w-0"
             />
             <button
               type="submit"
-              className="px-6 py-3 rounded-full bg-[#ff7a00] hover:bg-[#e66a00] text-white font-bold text-xs shadow-md shadow-orange-500/30 transition whitespace-nowrap"
+              className="px-5 py-2.5 rounded-full bg-[#ff7a00] hover:bg-[#e66a00] text-white text-xs font-extrabold whitespace-nowrap shadow-lg shadow-orange-500/30 transition"
             >
-              Start Now
+              Start free →
             </button>
           </form>
+          {error && (
+            <p className="text-rose-400 text-xs font-semibold mb-3 pl-2">
+              {error}
+            </p>
+          )}
 
-          <div className="flex items-center gap-4">
-            <div className="flex -space-x-2.5">
-              {[1, 2, 3, 4].map((n) => (
-                <div
-                  key={n}
-                  className="w-9 h-9 rounded-full border-2 border-white grid place-items-center text-xs font-extrabold text-white shadow-sm"
-                  style={{
-                    background:
-                      n === 1
-                        ? "#ff7a00"
-                        : n === 2
-                          ? "#0b1c30"
-                          : n === 3
-                            ? "#16a34a"
-                            : "#f59e0b",
-                  }}
+          <div className="flex items-center gap-4 text-xs text-slate-400 mt-4">
+            <div className="flex -space-x-2">
+              {["#ff7a00", "#16a34a", "#3b82f6", "#a855f7"].map((c, i) => (
+                <span
+                  key={i}
+                  className="w-7 h-7 rounded-full border-2 border-[#070b14] grid place-items-center text-[9px] font-extrabold text-white"
+                  style={{ background: c }}
                 >
-                  <i className="fa-solid fa-user text-[0.65rem]" />
-                </div>
+                  {String.fromCharCode(65 + i)}
+                </span>
               ))}
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-extrabold text-[#0b1c30]">
-                12,000+
-              </span>
-              <span className="text-xs text-slate-400 font-medium">
-                Happy Students
-              </span>
-            </div>
+            <span>
+              <b className="text-white">12,000+</b> creators already earning
+            </span>
           </div>
         </div>
 
-        <div className="relative flex justify-center md:justify-end">
-          <div className="relative w-[310px] h-[310px] sm:w-[380px] sm:h-[380px]">
-            <div className="absolute inset-0 rounded-full bg-[#f8e8db]" />
-            <div className="absolute -right-4 top-8 w-4/5 h-4/5 rounded-full bg-[#ff7a00]/25" />
-            <div className="absolute -left-3 bottom-2 w-3/5 h-3/5 rounded-full bg-[#16a34a]/10" />
-
-            <img
-              src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=700&q=80"
-              alt="Business professional"
-              className="relative z-10 w-full h-full object-cover rounded-full border-[6px] border-white shadow-2xl"
-            />
-
-            <div className="absolute z-20 -left-4 sm:-left-8 top-8 bg-white rounded-2xl px-4 py-2.5 shadow-xl border border-slate-100 flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-xl bg-[#0b1c30] text-white grid place-items-center text-xs">
-                <i className="fa-solid fa-chart-line" />
+        {/* RIGHT — dashboard preview with floating cards */}
+        <div className="relative h-[380px] md:h-[440px]">
+          {/* Main "screenshot" card */}
+          <div className="absolute inset-x-4 top-8 bottom-8 rounded-2xl bg-gradient-to-br from-[#0f1c34] to-[#0b1528] border border-white/10 shadow-2xl shadow-black/50 overflow-hidden">
+            <div className="h-8 bg-white/[0.03] border-b border-white/5 flex items-center px-3 gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500/70" />
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400/70" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/70" />
+              <span className="ml-3 text-[10px] text-slate-500 font-mono">
+                smartpick.app/dashboard
               </span>
-              <div>
-                <div className="text-[0.65rem] font-bold text-slate-400 uppercase">
-                  Sales Growth
-                </div>
-                <div className="text-xs font-extrabold text-[#0b1c30]">
-                  +24.8%
-                </div>
-              </div>
             </div>
 
-            <div className="absolute z-20 -left-2 sm:-left-6 bottom-6 bg-white rounded-2xl px-4 py-2.5 shadow-xl border border-slate-100 flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-xl bg-[#ff7a00]/15 text-[#ff7a00] grid place-items-center text-xs">
-                <i className="fa-solid fa-bullseye" />
-              </span>
-              <div>
-                <div className="text-[0.65rem] font-bold text-slate-400 uppercase">
-                  Goal Progress
+            <div className="p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
+                    Total Earnings
+                  </div>
+                  <div className="text-xl font-extrabold">₦842,500</div>
                 </div>
-                <div className="text-xs font-extrabold text-[#0b1c30]">
-                  68% Achieved
-                </div>
+                <span className="px-2 py-1 rounded-full bg-[#16a34a]/20 text-[#4ade80] text-[10px] font-extrabold">
+                  ▲ 24.8%
+                </span>
+              </div>
+
+              <div className="h-24 rounded-xl bg-white/[0.03] border border-white/5 relative overflow-hidden">
+                <svg
+                  viewBox="0 0 200 80"
+                  className="absolute inset-0 w-full h-full"
+                >
+                  <defs>
+                    <linearGradient id="heroGrad" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor="#ff7a00" stopOpacity="0.4" />
+                      <stop offset="100%" stopColor="#ff7a00" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M0,60 C30,40 50,55 80,35 C110,15 140,30 170,20 C185,15 195,18 200,10 L200,80 L0,80 Z"
+                    fill="url(#heroGrad)"
+                  />
+                  <path
+                    d="M0,60 C30,40 50,55 80,35 C110,15 140,30 170,20 C185,15 195,18 200,10"
+                    fill="none"
+                    stroke="#ff7a00"
+                    strokeWidth="2"
+                  />
+                </svg>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { l: "Orders", v: "184" },
+                  { l: "Leads", v: "1,240" },
+                  { l: "Avg", v: "₦4.6k" },
+                ].map((s) => (
+                  <div
+                    key={s.l}
+                    className="rounded-lg bg-white/[0.03] border border-white/5 p-2"
+                  >
+                    <div className="text-[9px] text-slate-500 font-bold uppercase">
+                      {s.l}
+                    </div>
+                    <div className="text-xs font-extrabold">{s.v}</div>
+                  </div>
+                ))}
               </div>
             </div>
+          </div>
+
+          {/* Floating card: notification */}
+          <div className="absolute -top-2 right-0 bg-white text-[#0b1c30] rounded-xl px-3 py-2 shadow-xl border border-slate-100 flex items-center gap-2 animate-[float_6s_ease-in-out_infinite]">
+            <span className="w-7 h-7 rounded-lg bg-[#16a34a] text-white grid place-items-center text-xs">
+              <i className="fa-solid fa-check" />
+            </span>
+            <div className="leading-tight">
+              <div className="text-[10px] font-extrabold">New sale</div>
+              <div className="text-[9px] text-slate-500">+₦7,500</div>
+            </div>
+          </div>
+
+          {/* Floating card: payout */}
+          <div
+            className="absolute bottom-0 -left-2 bg-[#0b1528] border border-white/10 rounded-xl px-3 py-2 shadow-xl flex items-center gap-2 animate-[float_7s_ease-in-out_infinite]"
+            style={{ animationDelay: "-2s" }}
+          >
+            <span className="w-7 h-7 rounded-lg bg-[#ff7a00]/20 text-[#ff7a00] grid place-items-center text-xs">
+              <i className="fa-solid fa-wallet" />
+            </span>
+            <div className="leading-tight">
+              <div className="text-[10px] font-extrabold text-white">
+                Payout sent
+              </div>
+              <div className="text-[9px] text-slate-400">
+                ₦120,000 · just now
+              </div>
+            </div>
+          </div>
+
+          {/* Floating card: live dot */}
+          <div
+            className="absolute top-24 -left-4 bg-[#16a34a] text-white rounded-full px-3 py-1 text-[10px] font-extrabold shadow-lg shadow-green-500/40 flex items-center gap-1.5 animate-[float_5s_ease-in-out_infinite]"
+            style={{ animationDelay: "-1s" }}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+            Live · 3 sales today
           </div>
         </div>
       </div>
+
+      {/* Trust strip */}
+      <div className="relative border-t border-white/5 bg-black/20">
+        <div className="max-w-6xl mx-auto px-6 py-6 flex flex-wrap items-center justify-center md:justify-between gap-6 text-slate-500">
+          <span className="text-[11px] font-bold uppercase tracking-widest">
+            Trusted by creators from
+          </span>
+          {["Paystack", "Flutterwave", "Selar", "Gumroad", "Kuda"].map((n) => (
+            <span
+              key={n}
+              className="text-sm md:text-base font-extrabold text-slate-400/70 hover:text-slate-300 transition"
+            >
+              {n}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes float {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-8px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          [class*="animate-[float"] { animation: none !important; }
+        }
+      `}</style>
     </section>
   );
 }
@@ -544,9 +743,12 @@ function Resources() {
           <article className="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm">
             <img
               src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=900&q=80"
-              alt=""
+              alt="Lead preparation guide"
               className="w-full aspect-video object-cover"
               loading="lazy"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
             />
             <div className="p-6">
               <span className="text-xs font-bold uppercase tracking-widest text-[#16a34a]">
@@ -588,8 +790,11 @@ function Resources() {
                 <img
                   src={b.img}
                   alt=""
-                  className="w-20 h-16 rounded-lg object-cover flex-shrink-0"
+                  className="w-20 h-16 rounded-lg object-cover flex-shrink-0 bg-slate-100"
                   loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.style.visibility = "hidden";
+                  }}
                 />
                 <h4 className="text-sm font-bold text-[#0b1c30] leading-snug">
                   {b.title}
@@ -603,34 +808,38 @@ function Resources() {
   );
 }
 
-/* ================= PRODUCT SHOWCASE (No Add to Cart) ================= */
+/* ================= PRODUCT SHOWCASE (Real Supabase catalog + fallback) ================= */
 function ProductStrip({ onGoSignup }) {
-  const featured = [
-    {
-      title: "Affiliate Foundations",
-      cat: "Course",
-      desc: "Pick your first winning product.",
-      img: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=600&q=80",
-    },
-    {
-      title: "Traffic Mastery",
-      cat: "Course",
-      desc: "Blog, TikTok, and WhatsApp funnels.",
-      img: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&q=80",
-    },
-    {
-      title: "Analytics & Scaling",
-      cat: "Course",
-      desc: "Double down on what works.",
-      img: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&q=80",
-    },
-    {
-      title: "Profit Tracker Sheet",
-      cat: "Template",
-      desc: "Track profit, loss, and cash flow.",
-      img: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=500&q=80",
-    },
-  ];
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [broken, setBroken] = useState({});
+
+  useEffect(() => {
+    let alive = true;
+    supabase
+      .from("products")
+      .select("id, title, description, price, category, image_url")
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(8)
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (!error && data && data.length > 0) {
+          setProducts(data);
+        } else {
+          setProducts(FALLBACK_PRODUCTS);
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setProducts(FALLBACK_PRODUCTS);
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   return (
     <section id="products" className="py-16 bg-[#fbfaf8]">
@@ -652,44 +861,100 @@ function ProductStrip({ onGoSignup }) {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {featured.map((p) => (
-            <div
-              key={p.title}
-              className="bg-white border border-slate-100 rounded-2xl overflow-hidden hover:-translate-y-1 hover:shadow-lg transition flex flex-col"
-            >
-              <img
-                src={p.img}
-                alt={p.title}
-                className="w-full aspect-[4/3] object-cover"
-                loading="lazy"
-              />
-              <div className="p-4 flex flex-col flex-1">
-                <span className="text-[10px] font-extrabold uppercase text-[#ff7a00]">
-                  {p.cat}
-                </span>
-                <h4 className="text-sm font-extrabold text-[#0b1c30] mt-0.5 mb-1">
-                  {p.title}
-                </h4>
-                <p className="text-xs text-slate-500 flex-1">{p.desc}</p>
-                <button
-                  onClick={onGoSignup}
-                  className="mt-3 w-full py-2 rounded-xl border border-slate-200 text-[#0b1c30] text-xs font-bold hover:border-[#ff7a00] hover:text-[#ff7a00] transition"
-                >
-                  Sell this →
-                </button>
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[1, 2, 3, 4].map((n) => (
+              <div
+                key={n}
+                className="bg-white border border-slate-100 rounded-2xl overflow-hidden"
+              >
+                <div className="w-full aspect-[4/3] bg-slate-100 animate-pulse" />
+                <div className="p-4 space-y-2">
+                  <div className="h-3 w-16 bg-slate-100 rounded animate-pulse" />
+                  <div className="h-4 w-3/4 bg-slate-100 rounded animate-pulse" />
+                  <div className="h-8 w-full bg-slate-100 rounded-xl animate-pulse mt-3" />
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {products.map((p) => (
+              <div
+                key={p.id}
+                className="bg-white border border-slate-100 rounded-2xl overflow-hidden hover:-translate-y-1 hover:shadow-lg transition flex flex-col"
+              >
+                {p.image_url && !broken[p.id] ? (
+                  <img
+                    src={p.image_url}
+                    alt={p.title}
+                    className="w-full aspect-[4/3] object-cover bg-slate-100"
+                    loading="lazy"
+                    onError={() =>
+                      setBroken((b) => ({ ...b, [p.id]: true }))
+                    }
+                  />
+                ) : (
+                  <div className="w-full aspect-[4/3] bg-gradient-to-br from-[#0b1c30] to-[#16a34a] text-white grid place-items-center">
+                    <i className="fa-solid fa-box text-3xl opacity-60" />
+                  </div>
+                )}
+                <div className="p-4 flex flex-col flex-1">
+                  <span className="text-[10px] font-extrabold uppercase text-[#ff7a00]">
+                    {p.category || "Product"}
+                  </span>
+                  <h4 className="text-sm font-extrabold text-[#0b1c30] mt-0.5 mb-1">
+                    {p.title}
+                  </h4>
+                  <p className="text-xs text-slate-500 flex-1 line-clamp-2">
+                    {p.description || "Digital product ready to sell."}
+                  </p>
+                  <div className="flex items-center justify-between mt-3">
+                    <span className="text-xs font-extrabold text-[#16a34a]">
+                      {money(p.price)}
+                    </span>
+                    <button
+                      onClick={onGoSignup}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 text-[#0b1c30] text-[11px] font-bold hover:border-[#ff7a00] hover:text-[#ff7a00] transition"
+                    >
+                      Sell this →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
 }
 
 /* ================= CLEAN PREMIUM FOOTER ================= */
-function Footer({ onGoSignup }) {
+function Footer({ onGoSignup, fireToast }) {
   const [handle, setHandle] = useState("");
+  const [error, setError] = useState("");
+
+  function claimHandle(e) {
+    e.preventDefault();
+    const clean = handle
+      .trim()
+      .replace(/^@+/, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, "");
+    if (clean.length < 3) {
+      setError("Handle must be at least 3 characters (letters, numbers, _ or -)");
+      return;
+    }
+    setError("");
+    try {
+      localStorage.setItem("sp_claim_handle", clean);
+    } catch {
+      /* ignore */
+    }
+    fireToast?.(`@${clean} reserved — create your account to claim it`);
+    onGoSignup();
+  }
 
   return (
     <footer className="bg-[#0a0a0a] text-slate-400 border-t border-white/10">
@@ -706,10 +971,8 @@ function Footer({ onGoSignup }) {
         </p>
 
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onGoSignup();
-          }}
+          onSubmit={claimHandle}
+          noValidate
           className="max-w-md mx-auto flex items-center justify-center gap-2"
         >
           <div className="flex-1 bg-white rounded-xl h-12 px-4 flex items-center text-[#0b1c30]">
@@ -719,9 +982,13 @@ function Footer({ onGoSignup }) {
             <input
               type="text"
               value={handle}
-              onChange={(e) => setHandle(e.target.value)}
+              onChange={(e) => {
+                setHandle(e.target.value);
+                if (error) setError("");
+              }}
               placeholder="@username"
-              className="flex-1 bg-transparent text-sm font-semibold text-[#0b1c30] placeholder:text-slate-400 focus:outline-none"
+              aria-label="Storefront handle"
+              className="flex-1 bg-transparent text-sm font-semibold text-[#0b1c30] placeholder:text-slate-400 focus:outline-none min-w-0"
             />
           </div>
           <button
@@ -734,6 +1001,9 @@ function Footer({ onGoSignup }) {
             </span>
           </button>
         </form>
+        {error && (
+          <p className="text-rose-400 text-xs font-semibold mt-3">{error}</p>
+        )}
       </div>
 
       {/* Structured Links */}
@@ -771,48 +1041,48 @@ function Footer({ onGoSignup }) {
 
           <div>
             <h4 className="text-white font-extrabold text-sm mb-4">Courses</h4>
-            <a href="#" className="block mb-2.5 hover:text-white transition">
+            <a href="#products" className="block mb-2.5 hover:text-white transition">
               Affiliate Foundations
             </a>
-            <a href="#" className="block mb-2.5 hover:text-white transition">
+            <a href="#products" className="block mb-2.5 hover:text-white transition">
               Traffic Mastery
             </a>
-            <a href="#" className="block mb-2.5 hover:text-white transition">
+            <a href="#products" className="block mb-2.5 hover:text-white transition">
               Analytics & Scaling
             </a>
-            <a href="#" className="block mb-2.5 hover:text-white transition">
+            <a href="#products" className="block mb-2.5 hover:text-white transition">
               Email & Leads
             </a>
           </div>
 
           <div>
             <h4 className="text-white font-extrabold text-sm mb-4">Company</h4>
-            <a href="#" className="block mb-2.5 hover:text-white transition">
+            <a href="#fan" className="block mb-2.5 hover:text-white transition">
               About Us
             </a>
-            <a href="#" className="block mb-2.5 hover:text-white transition">
+            <a href="#resources" className="block mb-2.5 hover:text-white transition">
               Content Guidelines
             </a>
-            <a href="#" className="block mb-2.5 hover:text-white transition">
+            <a href="#fan" className="block mb-2.5 hover:text-white transition">
               Brand Assets
             </a>
-            <a href="#" className="block mb-2.5 hover:text-white transition">
+            <a href="#resources" className="block mb-2.5 hover:text-white transition">
               Blog
             </a>
           </div>
 
           <div>
             <h4 className="text-white font-extrabold text-sm mb-4">Support</h4>
-            <a href="#" className="block mb-2.5 hover:text-white transition">
+            <a href="#resources" className="block mb-2.5 hover:text-white transition">
               Help & Support
             </a>
-            <a href="#" className="block mb-2.5 hover:text-white transition">
+            <a href="#resources" className="block mb-2.5 hover:text-white transition">
               FAQs
             </a>
-            <a href="#" className="block mb-2.5 hover:text-white transition">
+            <a href="#resources" className="block mb-2.5 hover:text-white transition">
               Terms
             </a>
-            <a href="#" className="block mb-2.5 hover:text-white transition">
+            <a href="#resources" className="block mb-2.5 hover:text-white transition">
               Privacy
             </a>
           </div>
@@ -820,7 +1090,7 @@ function Footer({ onGoSignup }) {
 
         <div className="border-t border-white/10">
           <div className="max-w-6xl mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
-            <span>© 2025 SmartPick. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} SmartPick. All rights reserved.</span>
             <span className="text-slate-400">
               Affiliate disclosure: SmartPick may earn a commission when you buy
               through our links, at no extra cost to you.
@@ -837,6 +1107,8 @@ function Footer({ onGoSignup }) {
 function Toast({ message }) {
   return (
     <div
+      role="status"
+      aria-live="polite"
       className={`fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#0b1c30] border border-white/15 text-white px-5 py-3 rounded-full text-sm font-semibold shadow-2xl z-[200] transition-all duration-300 flex items-center gap-2 ${
         message
           ? "translate-y-0 opacity-100"
@@ -855,7 +1127,14 @@ export default function App() {
   const [toast, setToast] = useState("");
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState(null);
+  const [activeSection, setActiveSection] = useState("top");
 
+  const fireToast = useCallback((msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 2400);
+  }, []);
+
+  /* ---------- SUPABASE AUTH SESSION ---------- */
   useEffect(() => {
     let alive = true;
 
@@ -882,7 +1161,19 @@ export default function App() {
           email: u.email,
           role: u.user_metadata?.role || "seller",
         });
-        setView((v) => (v === "login" || v === "signup" ? "dashboard" : v));
+        // Restore intended destination after OAuth redirect
+        let intended = null;
+        try {
+          intended = sessionStorage.getItem("sp_post_auth_view");
+          sessionStorage.removeItem("sp_post_auth_view");
+        } catch {
+          /* ignore */
+        }
+        if (intended === "dashboard") {
+          setView("dashboard");
+        } else {
+          setView((v) => (v === "login" || v === "signup" ? "dashboard" : v));
+        }
       } else {
         setUser(null);
       }
@@ -909,10 +1200,25 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const fireToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(""), 2400);
-  };
+  /* Track section in view for nav aria-current */
+  useEffect(() => {
+    if (view !== "home") return;
+    const ids = ["top", "fan", "resources", "products"];
+    const els = ids
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+    if (!els.length) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) setActiveSection(entry.target.id);
+        });
+      },
+      { rootMargin: "-40% 0px -50% 0px" }
+    );
+    els.forEach((el) => obs.observe(el));
+    return () => obs.disconnect();
+  }, [view]);
 
   const handleLoginSuccess = (loggedInUser) => {
     setUser(loggedInUser);
@@ -927,8 +1233,16 @@ export default function App() {
     fireToast("Logged out successfully");
   };
 
+  const goLogin = () => setView("login");
+  const goSignup = () => setView("signup");
+
   const goDashboard = () => {
     if (!user) {
+      try {
+        sessionStorage.setItem("sp_post_auth_view", "dashboard");
+      } catch {
+        /* ignore */
+      }
       fireToast("Please log in to view your dashboard");
       setView("login");
     } else {
@@ -983,30 +1297,36 @@ export default function App() {
         onToggleMenu={() => setMenuOpen((o) => !o)}
         menuOpen={menuOpen}
         user={user}
-        onGoLogin={() => setView("login")}
-        onGoSignup={() => setView("signup")}
+        authReady={authReady}
+        onGoLogin={goLogin}
+        onGoSignup={goSignup}
         onGoDashboard={goDashboard}
         onLogout={handleLogout}
+        activeSection={activeSection}
       />
       <MobileDrawer
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         user={user}
-        onGoLogin={() => setView("login")}
-        onGoSignup={() => setView("signup")}
+        authReady={authReady}
+        onGoLogin={goLogin}
+        onGoSignup={goSignup}
         onGoDashboard={goDashboard}
         onLogout={handleLogout}
       />
 
       <main>
-        <HeroSection onGoSignup={() => setView("signup")} />
+        <HeroSection
+          onGoSignup={goSignup}
+          onLeadCaptured={(email) => fireToast(`Saved ${email} — let's finish signup`)}
+        />
         <BentoStats />
-        <HowItWorks onGoSignup={() => setView("signup")} />
+        <HowItWorks onGoSignup={goSignup} />
         <Resources />
-        <ProductStrip onGoSignup={() => setView("signup")} />
+        <ProductStrip onGoSignup={goSignup} />
       </main>
 
-      <Footer onGoSignup={() => setView("signup")} />
+      <Footer onGoSignup={goSignup} fireToast={fireToast} />
 
       <Toast message={toast} />
     </div>
