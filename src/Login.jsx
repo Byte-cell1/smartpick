@@ -1,98 +1,118 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "./supabaseClient";
 
-export default function Login({ initialMode = "login", onSuccess, onBack }) {
-  const [mode, setMode] = useState(initialMode);
-  const [fullName, setFullName] = useState("");
-  const [storeName, setStoreName] = useState("");
-  const [whatsapp, setWhatsapp] = useState("");
-  const [email, setEmail] = useState("");
+/* ================= BRAND ================= */
+function Brand() {
+  return (
+    <a
+      href="#top"
+      className="inline-flex items-center gap-2.5 font-extrabold text-lg tracking-tight text-white"
+    >
+      <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0b1c30] via-[#16a34a] to-[#ff7a00] text-white grid place-items-center text-sm shadow-sm">
+        <i className="fa-solid fa-bolt" />
+      </span>
+      <span>
+        Smart<span className="text-[#ff7a00]">Pick</span>
+      </span>
+    </a>
+  );
+}
+
+/* ================= GOOGLE ICON ================= */
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path
+        fill="#FFC107"
+        d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"
+      />
+      <path
+        fill="#FF3D00"
+        d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
+      />
+      <path
+        fill="#4CAF50"
+        d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.6 39.6 16.2 44 24 44z"
+      />
+      <path
+        fill="#1976D2"
+        d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.2 4.2-4.1 5.6l6.2 5.2C37 39 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"
+      />
+    </svg>
+  );
+}
+
+/* ================= LOGIN COMPONENT ================= */
+export default function Login({
+  initialMode = "login",
+  initialEmail = "",
+  initialHandle = "",
+  onSuccess,
+  onBack,
+}) {
+  const [mode, setMode] = useState(initialMode); // "login" | "signup"
+  const [email, setEmail] = useState(initialEmail || "");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [fullName, setFullName] = useState(
+    initialHandle ? `@${initialHandle.replace(/^@+/, "")}` : ""
+  );
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
-  const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
 
-  const slug = storeName
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+  /* Sync if App passes a new initialEmail / initialHandle / initialMode */
+  useEffect(() => {
+    if (initialMode) setMode(initialMode);
+  }, [initialMode]);
 
-  const switchMode = (next) => {
+  useEffect(() => {
+    if (initialEmail) setEmail(initialEmail);
+  }, [initialEmail]);
+
+  useEffect(() => {
+    if (initialHandle) {
+      setFullName(`@${initialHandle.replace(/^@+/, "")}`);
+    }
+  }, [initialHandle]);
+
+  function switchMode(next) {
     setMode(next);
     setError("");
     setInfo("");
-    setPassword("");
-    setConfirmPassword("");
-  };
+  }
 
-  /* ================= GOOGLE OAUTH ================= */
-  const handleGoogleLogin = async () => {
-    setError("");
-    setInfo("");
-    setGoogleLoading(true);
-
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: window.location.origin,
-        queryParams: {
-          access_type: "offline",
-          prompt: "consent",
-        },
-      },
-    });
-
-    if (oauthError) {
-      setError(oauthError.message);
-      setGoogleLoading(false);
-    }
-    // If no error: browser redirects to Google, then back to your app.
-    // Supabase's onAuthStateChange in App.jsx will pick up the session.
-  };
-
-  /* ================= EMAIL / PASSWORD ================= */
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-    setInfo("");
-
-    if (!email.includes("@") || !email.includes(".")) {
-      setError("Please enter a valid email address.");
-      return;
+  function validate() {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Enter a valid email address.");
+      return false;
     }
     if (password.length < 6) {
       setError("Password must be at least 6 characters.");
-      return;
+      return false;
     }
-    if (mode === "signup") {
-      if (!fullName.trim()) {
-        setError("Please enter your full name.");
-        return;
-      }
-      if (!slug) {
-        setError("Please enter a valid store name (letters, numbers, hyphens).");
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError("Passwords do not match.");
-        return;
-      }
+    if (mode === "signup" && !fullName.trim()) {
+      setError("Enter your name or storefront handle.");
+      return false;
     }
+    return true;
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setInfo("");
+    if (!validate()) return;
 
     setLoading(true);
-
     try {
       if (mode === "login") {
-        const { data, error: signInError } = await supabase.auth.signInWithPassword({
-          email: email.trim().toLowerCase(),
+        const { data, error: signInErr } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
           password,
         });
-        if (signInError) throw signInError;
-
+        if (signInErr) throw signInErr;
         const u = data.user;
         onSuccess?.({
           id: u.id,
@@ -101,357 +121,238 @@ export default function Login({ initialMode = "login", onSuccess, onBack }) {
           role: u.user_metadata?.role || "seller",
         });
       } else {
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email: email.trim().toLowerCase(),
+        const cleanHandle = fullName.trim().startsWith("@")
+          ? fullName.trim()
+          : fullName.trim();
+        const { data, error: signUpErr } = await supabase.auth.signUp({
+          email: email.trim(),
           password,
           options: {
             data: {
-              full_name: fullName.trim(),
-              store_name: slug,
-              whatsapp: whatsapp.trim(),
+              full_name: cleanHandle,
               role: "seller",
             },
           },
         });
-        if (signUpError) throw signUpError;
+        if (signUpErr) throw signUpErr;
 
-        if (data.session) {
-          // Logged in immediately (email confirmation disabled in Supabase)
+        if (data.session && data.user) {
+          const u = data.user;
           onSuccess?.({
-            id: data.user.id,
-            name: fullName.trim(),
-            email: data.user.email,
-            storeName: slug,
-            role: "seller",
+            id: u.id,
+            name: u.user_metadata?.full_name || u.email?.split("@")[0],
+            email: u.email,
+            role: u.user_metadata?.role || "seller",
           });
         } else {
-          setInfo("Account created! Check your email to confirm, then log in.");
+          setInfo(
+            "Account created! Check your email to confirm, then log in below."
+          );
+          setMode("login");
         }
       }
     } catch (err) {
-      const msg = err.message || "Something went wrong. Please try again.";
-      setError(
-        msg.toLowerCase().includes("invalid login")
-          ? "Incorrect email or password."
-          : msg
-      );
+      setError(err?.message || "Authentication failed. Please try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  async function handleGoogle() {
+    setError("");
+    setInfo("");
+    setGoogleLoading(true);
+    try {
+      const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+      if (oauthErr) throw oauthErr;
+    } catch (err) {
+      setError(err?.message || "Could not start Google sign-in.");
+      setGoogleLoading(false);
+    }
+  }
+
+  async function handleForgotPassword() {
+    setError("");
+    setInfo("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Enter your email above first, then tap Forgot Password.");
+      return;
+    }
+    try {
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        { redirectTo: `${window.location.origin}` }
+      );
+      if (resetErr) throw resetErr;
+      setInfo("Password reset link sent. Check your inbox.");
+    } catch (err) {
+      setError(err?.message || "Could not send reset email.");
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-[#fbfaf8] text-slate-800 font-sans flex flex-col">
-      <header className="bg-white border-b border-slate-100">
-        <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
+    <div className="min-h-screen bg-[#0a0a0a] text-white flex flex-col antialiased">
+      {/* Top bar with back to home */}
+      <div className="px-5 py-4 flex items-center justify-between max-w-6xl w-full mx-auto">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-white transition"
+        >
+          <i className="fa-solid fa-arrow-left text-[11px]" /> Back to home
+        </button>
+        <Brand />
+      </div>
+
+      {/* Centered Login Card matching screenshot */}
+      <main className="flex-1 flex items-start sm:items-center justify-center px-5 pt-6 pb-16">
+        <div className="w-full max-w-[380px] text-center">
+          <h1 className="text-2xl font-bold tracking-tight text-white mb-2">
+            {mode === "login" ? "Log in" : "Create your account"}
+          </h1>
+          <p className="text-sm text-slate-400 mb-8">
+            {mode === "login"
+              ? "Welcome back to SmartPick"
+              : "Start earning 80% on every sale today"}
+          </p>
+
+          {/* Continue with Google pill */}
           <button
             type="button"
-            onClick={onBack}
-            className="flex items-center gap-2 font-extrabold text-lg text-[#0b1c30]"
+            onClick={handleGoogle}
+            disabled={googleLoading}
+            className="w-full h-12 rounded-full border border-white/20 bg-transparent hover:bg-white/[0.05] active:scale-[0.99] transition flex items-center justify-center gap-3 text-sm font-medium text-white mb-7 disabled:opacity-60"
           >
-            <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0b1c30] via-[#16a34a] to-[#ff7a00] text-white grid place-items-center text-sm shadow-sm">
-              <i className="fa-solid fa-bolt" />
-            </span>
+            <GoogleIcon />
             <span>
-              Smart<span className="text-[#ff7a00]">Pick</span>
+              {googleLoading ? "Redirecting..." : "Continue with Google"}
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 text-xs font-bold text-slate-600 hover:border-[#ff7a00] hover:text-[#ff7a00] transition"
-          >
-            <i className="fa-solid fa-arrow-left" /> Back to Home
-          </button>
-        </div>
-      </header>
-
-      <main className="flex-1 flex items-center justify-center p-4 md:p-8">
-        <div className="w-full max-w-5xl bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden grid md:grid-cols-[0.9fr_1.1fr]">
-          {/* Left branding panel */}
-          <div className="bg-[#0b1c30] text-white p-8 md:p-10 flex flex-col justify-between relative overflow-hidden">
-            <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-[#ff7a00]/20 pointer-events-none" />
-            <div className="absolute -left-12 -bottom-12 w-48 h-48 rounded-full bg-[#16a34a]/20 pointer-events-none" />
-
-            <div className="relative z-10">
-              <span className="inline-block text-[0.68rem] font-extrabold uppercase tracking-widest text-[#ff7a00] mb-4">
-                {mode === "login" ? "Seller Portal" : "Free Store Setup"}
-              </span>
-              <h1 className="text-2xl md:text-3xl font-extrabold leading-snug mb-3">
-                {mode === "login"
-                  ? "Welcome back to SmartPick."
-                  : "Turn your skill into a digital store."}
-              </h1>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                {mode === "login"
-                  ? "Log in to track your sales, leads, payouts, and product listings."
-                  : "Sell courses, e-books, templates, physical products, or services. Keep 80% of every sale."}
-              </p>
-            </div>
-
-            <div className="relative z-10 space-y-3 mt-8">
-              <div className="bg-white/10 border border-white/15 rounded-2xl p-4 flex items-start gap-3">
-                <i className="fa-solid fa-wallet text-[#ff7a00] mt-1" />
-                <div>
-                  <div className="text-xs font-bold text-white">80% Seller Payout</div>
-                  <div className="text-[0.72rem] text-slate-300">
-                    You keep 80%. SmartPick takes 20% only when you make a sale.
-                  </div>
-                </div>
-              </div>
-              <div className="bg-white/10 border border-white/15 rounded-2xl p-4 flex items-start gap-3">
-                <i className="fa-solid fa-chart-line text-[#16a34a] mt-1" />
-                <div>
-                  <div className="text-xs font-bold text-white">Lead & Sales Tracking</div>
-                  <div className="text-[0.72rem] text-slate-300">
-                    See who visited your products but didn't buy yet.
-                  </div>
-                </div>
-              </div>
-            </div>
+          {/* Divider */}
+          <div className="text-xs font-medium text-slate-300 mb-5">
+            Or email and password
           </div>
 
-          {/* Right form panel */}
-          <div className="p-7 md:p-10">
-            {/* Tabs */}
-            <div className="flex bg-slate-100 p-1 rounded-full mb-6 max-w-xs">
+          {/* Feedback banners */}
+          {error && (
+            <div
+              role="alert"
+              className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-300 text-left"
+            >
+              {error}
+            </div>
+          )}
+          {info && (
+            <div
+              role="status"
+              className="mb-4 rounded-xl border border-[#16a34a]/40 bg-[#16a34a]/10 px-4 py-2.5 text-xs font-semibold text-[#4ade80] text-left"
+            >
+              {info}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-3.5 text-left">
+            {mode === "signup" && (
+              <div>
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Full name or @handle"
+                  autoComplete="name"
+                  className="w-full h-12 px-4 rounded-xl bg-[#262626] border border-white/[0.06] text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#ff7a00] focus:ring-2 focus:ring-[#ff7a00]/20 transition"
+                />
+              </div>
+            )}
+
+            <div>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                autoComplete="email"
+                required
+                className="w-full h-12 px-4 rounded-xl bg-[#262626] border border-white/[0.06] text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#ff7a00] focus:ring-2 focus:ring-[#ff7a00]/20 transition"
+              />
+            </div>
+
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                autoComplete={
+                  mode === "login" ? "current-password" : "new-password"
+                }
+                required
+                className="w-full h-12 px-4 pr-11 rounded-xl bg-[#262626] border border-white/[0.06] text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#ff7a00] focus:ring-2 focus:ring-[#ff7a00]/20 transition"
+              />
               <button
                 type="button"
-                onClick={() => switchMode("login")}
-                className={`flex-1 py-2 rounded-full text-xs font-bold transition ${
-                  mode === "login" ? "bg-white text-[#0b1c30] shadow-sm" : "text-slate-500"
-                }`}
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs"
               >
-                Log in
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMode("signup")}
-                className={`flex-1 py-2 rounded-full text-xs font-bold transition ${
-                  mode === "signup" ? "bg-white text-[#0b1c30] shadow-sm" : "text-slate-500"
-                }`}
-              >
-                Create store
+                <i
+                  className={`fa-solid ${
+                    showPassword ? "fa-eye-slash" : "fa-eye"
+                  }`}
+                />
               </button>
             </div>
 
-            <h2 className="text-xl font-extrabold text-[#0b1c30] mb-1">
-              {mode === "login" ? "Log in to your account" : "Create your free store"}
-            </h2>
-            <p className="text-xs text-slate-500 mb-6">
-              {mode === "login"
-                ? "Enter your email and password to continue."
-                : "Set up your seller account and public store page in under a minute."}
-            </p>
-
-            {error && (
-              <div className="mb-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold px-4 py-3 rounded-xl flex items-center gap-2">
-                <i className="fa-solid fa-circle-exclamation" />
-                {error}
+            {mode === "login" && (
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  className="text-xs font-semibold text-[#38bdf8] hover:underline"
+                >
+                  Forgot Password?
+                </button>
               </div>
             )}
 
-            {info && (
-              <div className="mb-4 bg-green-50 border border-green-200 text-green-800 text-xs font-semibold px-4 py-3 rounded-xl flex items-center gap-2">
-                <i className="fa-solid fa-circle-check" />
-                {info}
-              </div>
-            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 rounded-full bg-[#0b63e5] hover:bg-[#0a56c7] active:scale-[0.99] text-white font-bold text-sm transition shadow-md disabled:opacity-60 mt-2"
+            >
+              {loading
+                ? mode === "login"
+                  ? "Logging in..."
+                  : "Creating account..."
+                : mode === "login"
+                  ? "Log in"
+                  : "Sign up"}
+            </button>
+          </form>
 
-            {/* Google OAuth Button */}
+          {/* Bottom switch link */}
+          <div className="mt-6 text-center">
             <button
               type="button"
-              onClick={handleGoogleLogin}
-              disabled={googleLoading}
-              className="w-full py-3 rounded-full border border-slate-200 bg-white text-[#0b1c30] font-bold text-sm hover:border-[#ff7a00] hover:bg-orange-50 transition flex items-center justify-center gap-2.5 disabled:opacity-60"
+              onClick={() =>
+                switchMode(mode === "login" ? "signup" : "login")
+              }
+              className="text-xs font-bold text-[#38bdf8] hover:underline"
             >
-              {googleLoading ? (
-                <>
-                  <i className="fa-solid fa-spinner fa-spin" /> Redirecting to Google...
-                </>
-              ) : (
-                <>
-                  <i className="fa-brands fa-google text-lg" /> Continue with Google
-                </>
-              )}
+              {mode === "login" ? "Sign up" : "Back to Log in"}
             </button>
-
-            <div className="relative my-5">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-200" />
-              </div>
-              <div className="relative flex justify-center text-xs text-slate-400 bg-white px-3">
-                or continue with email
-              </div>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {mode === "signup" && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Full name
-                    </label>
-                    <input
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Ada Obi"
-                      required
-                      className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#ff7a00] focus:ring-4 focus:ring-orange-500/10"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Store name
-                      </label>
-                      <input
-                        type="text"
-                        value={storeName}
-                        onChange={(e) => setStoreName(e.target.value)}
-                        placeholder="ada-digitals"
-                        required
-                        className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#ff7a00] focus:ring-4 focus:ring-orange-500/10"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        WhatsApp number
-                      </label>
-                      <input
-                        type="tel"
-                        value={whatsapp}
-                        onChange={(e) => setWhatsapp(e.target.value)}
-                        placeholder="+234 801 234 5678"
-                        required
-                        className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#ff7a00] focus:ring-4 focus:ring-orange-500/10"
-                      />
-                    </div>
-                  </div>
-
-                  {slug && (
-                    <div className="bg-orange-50 border border-orange-200 rounded-xl px-4 py-2.5 text-xs text-[#0b1c30]">
-                      Your store link:{" "}
-                      <strong className="text-[#ff7a00]">smartpick.ng/@{slug}</strong>
-                    </div>
-                  )}
-                </>
-              )}
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Email address
-                </label>
-                <div className="relative">
-                  <i className="fa-regular fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    required
-                    className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#ff7a00] focus:ring-4 focus:ring-orange-500/10"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Password
-                </label>
-                <div className="relative">
-                  <i className="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm" />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 6 characters"
-                    required
-                    className="w-full pl-10 pr-11 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#ff7a00] focus:ring-4 focus:ring-orange-500/10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((s) => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm"
-                  >
-                    <i className={`fa-regular ${showPassword ? "fa-eye-slash" : "fa-eye"}`} />
-                  </button>
-                </div>
-              </div>
-
-              {mode === "signup" && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Confirm password
-                  </label>
-                  <div className="relative">
-                    <i className="fa-solid fa-shield-halved absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm" />
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Repeat your password"
-                      required
-                      className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#ff7a00] focus:ring-4 focus:ring-orange-500/10"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {mode === "signup" && (
-                <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3 flex justify-between items-center text-xs font-semibold text-green-800">
-                  <span>You keep on every sale</span>
-                  <b className="font-extrabold text-base">80%</b>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 rounded-full bg-[#ff7a00] text-white font-bold text-sm hover:bg-[#e66a00] transition shadow-md shadow-orange-500/25 disabled:opacity-60 inline-flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <>
-                    <i className="fa-solid fa-spinner fa-spin" /> Please wait...
-                  </>
-                ) : mode === "login" ? (
-                  <>
-                    <i className="fa-solid fa-right-to-bracket" /> Log in
-                  </>
-                ) : (
-                  <>
-                    <i className="fa-solid fa-rocket" /> Create my store
-                  </>
-                )}
-              </button>
-            </form>
-
-            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail("admin@smartpick.ng");
-                  setPassword("smartpick123");
-                }}
-                className="text-[#ff7a00] font-bold hover:underline inline-flex items-center gap-1.5"
-              >
-                <i className="fa-solid fa-wand-magic-sparkles" /> Fill test credentials
-              </button>
-
-              <button
-                type="button"
-                onClick={() => switchMode(mode === "login" ? "signup" : "login")}
-                className="text-slate-500 font-semibold hover:text-[#0b1c30]"
-              >
-                {mode === "login"
-                  ? "Need a store? Create one →"
-                  : "Already registered? Log in →"}
-              </button>
-            </div>
           </div>
+
+          <p className="mt-8 text-[11px] text-slate-500 leading-relaxed">
+            By continuing you agree to SmartPick's Terms & Privacy Policy.
+            Sellers keep 80% of every sale.
+          </p>
         </div>
       </main>
     </div>
