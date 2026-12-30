@@ -170,44 +170,34 @@ function Brand({ dark = false }) {
   );
 }
 
-/* ================= GOLD HAMBURGER ICON ================= */
+/* ================= ANIMATED HAMBURGER ICON ================= */
 function HamburgerIcon({ open = false }) {
+  const line =
+    "block h-[2.5px] rounded-full bg-current transition-all duration-300";
   return (
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      {open ? (
-        <>
-          <line x1="5" y1="6" x2="19" y2="18" />
-          <line x1="19" y1="6" x2="5" y2="18" />
-        </>
-      ) : (
-        <>
-          <line x1="4" y1="7" x2="20" y2="7" />
-          <line x1="4" y1="12" x2="14" y2="12" />
-          <line x1="4" y1="17" x2="20" y2="17" />
-        </>
-      )}
-    </svg>
+    <span className="w-5 h-4 flex flex-col justify-between" aria-hidden="true">
+      <span
+        className={`${line} w-full ${open ? "translate-y-[7px] rotate-45" : ""}`}
+      />
+      <span className={`${line} ${open ? "w-0 opacity-0" : "w-[65%]"}`} />
+      <span
+        className={`${line} w-full ${open ? "-translate-y-[7px] -rotate-45" : ""}`}
+      />
+    </span>
   );
 }
 
-/* ================= NAV LINK WITH SLIDING UNDERLINE ================= */
+/* ================= NAV LINK (PILL STYLE) ================= */
 function NavLink({ href, onClick, active, children }) {
-  const cls = `relative group inline-flex items-center py-1 text-[13px] font-semibold tracking-tight transition-colors duration-200 ${
-    active ? "text-[#ff7a00]" : "text-[#0b1c30]/80 hover:text-[#ff7a00]"
+  const cls = `relative group inline-flex items-center px-3.5 py-2 rounded-full text-[13px] font-semibold tracking-tight transition-all duration-200 hover:-translate-y-px ${
+    active
+      ? "text-[#ff7a00] bg-orange-50"
+      : "text-[#0b1c30]/80 hover:text-[#ff7a00] hover:bg-orange-50/70"
   }`;
   const underline = (
     <span
       aria-hidden="true"
-      className={`pointer-events-none absolute left-0 -bottom-0.5 h-[2px] w-full origin-left rounded-full bg-[#ff7a00] transition-transform duration-300 ease-out ${
+      className={`pointer-events-none absolute left-3.5 right-3.5 bottom-1 h-[2px] rounded-full bg-[#ff7a00] transition-transform duration-300 ease-out origin-left ${
         active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
       }`}
     />
@@ -245,7 +235,7 @@ function Header({
       <div className="max-w-[1140px] mx-auto px-4 sm:px-6 h-16 flex items-center gap-6">
         <Brand />
 
-        <nav className="hidden md:flex items-center gap-7 ml-4">
+        <nav className="hidden md:flex items-center gap-1.5 ml-4">
           <NavLink
             href="#top"
             active={activeSection === "hero" || activeSection === "top"}
@@ -258,16 +248,10 @@ function Header({
           <NavLink href="#how" active={activeSection === "how"}>
             How It Works
           </NavLink>
-          <NavLink
-            href="#storefront"
-            active={activeSection === "storefront"}
-          >
+          <NavLink href="#storefront" active={activeSection === "storefront"}>
             Storefront
           </NavLink>
-          <NavLink
-            href="#resources"
-            active={activeSection === "resources"}
-          >
+          <NavLink href="#resources" active={activeSection === "resources"}>
             Resources
           </NavLink>
           <NavLink onClick={onGoDashboard} active={false}>
@@ -317,7 +301,9 @@ function Header({
             onClick={onToggleMenu}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
-            className="md:hidden w-10 h-10 rounded-xl grid place-items-center transition-colors duration-200 bg-[#1a1a12] text-[#e6c65a] border-2 border-[#6b5a1e] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(0,0,0,0.35)] hover:bg-[#22221a] active:scale-95"
+            className={`md:hidden w-10 h-10 rounded-xl grid place-items-center bg-[#1a1a12] text-[#e6c65a] border-2 border-[#6b5a1e] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(0,0,0,0.35)] hover:bg-[#22221a] active:scale-90 transition-all duration-300 ${
+              menuOpen ? "border-[#ff7a00] text-[#ff7a00]" : ""
+            }`}
           >
             <HamburgerIcon open={menuOpen} />
           </button>
@@ -327,7 +313,7 @@ function Header({
   );
 }
 
-/* ================= MOBILE DRAWER ================= */
+/* ================= MOBILE DRAWER (ANIMATED) ================= */
 function MobileDrawer({
   open,
   onClose,
@@ -338,14 +324,21 @@ function MobileDrawer({
   onGoDashboard,
   onLogout,
 }) {
-  if (!open) return null;
   return (
     <>
       <div
-        className="fixed inset-0 top-16 bg-black/50 z-40 md:hidden"
         onClick={onClose}
+        className={`fixed inset-0 top-16 bg-black/50 backdrop-blur-sm z-40 md:hidden transition-opacity duration-300 ${
+          open ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
       />
-      <nav className="fixed top-16 left-0 right-0 bg-[#0a0a0a] text-white border-b border-white/10 z-50 md:hidden shadow-2xl p-4 overscroll-contain">
+      <nav
+        className={`fixed top-16 left-0 right-0 bg-[#0a0a0a] text-white border-b border-white/10 z-50 md:hidden shadow-2xl p-4 transition-all duration-300 ${
+          open
+            ? "translate-y-0 opacity-100"
+            : "-translate-y-4 opacity-0 pointer-events-none"
+        }`}
+      >
         <a
           href="#top"
           onClick={onClose}
@@ -471,8 +464,14 @@ function HeroSlider({ onGoSignup, onGoLogin }) {
               />
               <div className="absolute inset-0 bg-gradient-to-r from-[#0b1c30]/95 via-[#0b1c30]/80 to-[#0b1c30]/45" />
 
-              <div className="relative h-full max-w-[1140px] mx-auto px-6 flex items-center pt-8 pb-24">
-                <div className="max-w-[560px] reveal">
+              <div className="relative h-full max-w-[1140px] mx-auto px-6 flex items-center pt-8 pb-16 sm:pb-24">
+                <div
+                  className={`max-w-[560px] transition-all duration-700 delay-100 ${
+                    i === slide
+                      ? "opacity-100 translate-y-0"
+                      : "opacity-0 translate-y-6"
+                  }`}
+                >
                   <span className="inline-flex items-center gap-3 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#ff9d2e] mb-4">
                     <span className="w-6 h-[2px] bg-[#ff7a00]" />
                     {s.eyebrow}
@@ -487,17 +486,17 @@ function HeroSlider({ onGoSignup, onGoLogin }) {
                   <p className="text-white/85 text-sm md:text-[17px] leading-relaxed max-w-[480px] mb-8">
                     {s.desc}
                   </p>
-                  <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex flex-col sm:flex-row gap-3">
                     <button
                       onClick={onGoSignup}
-                      className="px-7 py-3.5 rounded-md bg-[#ff7a00] hover:bg-[#e66a00] text-white text-sm font-bold shadow-lg shadow-orange-950/30 transition inline-flex items-center gap-2"
+                      className="w-full sm:w-auto justify-center px-6 py-2.5 sm:py-3.5 rounded-md bg-[#ff7a00] hover:bg-[#e66a00] text-white text-[13px] sm:text-sm font-bold shadow-lg shadow-orange-950/30 transition inline-flex items-center gap-2"
                     >
                       Get Started{" "}
-                      <i className="fa-solid fa-arrow-right text-xs" />
+                      <i className="fa-solid fa-arrow-right text-[10px] sm:text-xs" />
                     </button>
                     <button
                       onClick={onGoLogin}
-                      className="px-7 py-3.5 rounded-md border border-white/30 bg-white/[0.04] hover:bg-white/10 text-white text-sm font-bold transition"
+                      className="w-full sm:w-auto justify-center px-6 py-2.5 sm:py-3.5 rounded-md border border-white/30 bg-white/[0.04] hover:bg-white/10 text-white text-[13px] sm:text-sm font-bold transition"
                     >
                       Log in
                     </button>
@@ -551,7 +550,7 @@ function EmailOverlapCard({ onGoSignup, onLeadCaptured, onGoStorefront }) {
   }
 
   return (
-    <div className="relative z-20 px-4 -mt-16 md:-mt-20">
+    <div className="relative z-20 px-4 -mt-10 sm:-mt-16 md:-mt-20">
       <div className="max-w-[1140px] mx-auto bg-white rounded-xl shadow-[0_24px_60px_rgba(11,28,48,0.14)] border border-slate-200 p-5 md:p-8">
         <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#ff7a00] mb-1">
           START FREE — NO MONTHLY FEES
@@ -574,11 +573,11 @@ function EmailOverlapCard({ onGoSignup, onLeadCaptured, onGoStorefront }) {
             }}
             placeholder="Enter your email address"
             aria-label="Email address"
-            className="flex-1 h-12 px-4 rounded-md border border-slate-300 text-sm text-[#0b1c30] placeholder:text-slate-400 focus:outline-none focus:border-[#ff7a00] focus:ring-2 focus:ring-[#ff7a00]/15 transition bg-white"
+            className="w-full sm:flex-1 min-h-[48px] px-4 py-3 rounded-md border border-slate-300 text-base sm:text-sm text-[#0b1c30] placeholder:text-slate-400 focus:outline-none focus:border-[#ff7a00] focus:ring-2 focus:ring-[#ff7a00]/15 transition bg-white"
           />
           <button
             type="submit"
-            className="h-12 px-8 rounded-md bg-[#ff7a00] hover:bg-[#e66a00] text-white text-sm font-extrabold transition shadow-sm whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[48px] px-8 py-3 rounded-md bg-[#ff7a00] hover:bg-[#e66a00] text-white text-sm font-extrabold transition shadow-sm whitespace-nowrap"
           >
             Start free →
           </button>
@@ -633,7 +632,7 @@ function StatsCounters() {
               key={s.label}
               className="text-center px-4 lg:border-l lg:border-slate-200 lg:first:border-l-0"
             >
-              <div className="text-[36px] md:text-[52px] font-bold tracking-tight text-[#0b1c30] leading-none">
+              <div className="text-[30px] md:text-[52px] font-bold tracking-tight text-[#0b1c30] leading-none">
                 {s.text ? (
                   s.text
                 ) : (
@@ -1341,7 +1340,7 @@ function Footer({ onGoSignup, fireToast }) {
             noValidate
             className="max-w-md mx-auto flex items-center justify-center gap-2"
           >
-            <div className="flex-1 bg-white rounded-md h-12 px-4 flex items-center text-[#0b1c30]">
+            <div className="flex-1 bg-white rounded-md min-h-[48px] px-4 flex items-center text-[#0b1c30]">
               <span className="text-slate-500 text-sm font-medium select-none mr-1">
                 smartpick.com/
               </span>
@@ -1354,7 +1353,7 @@ function Footer({ onGoSignup, fireToast }) {
                 }}
                 placeholder="@username"
                 aria-label="Storefront handle"
-                className="flex-1 bg-transparent text-sm font-semibold text-[#0b1c30] placeholder:text-slate-400 focus:outline-none min-w-0"
+                className="flex-1 bg-transparent text-base sm:text-sm font-semibold text-[#0b1c30] placeholder:text-slate-400 focus:outline-none min-w-0 py-3"
               />
             </div>
             <button
