@@ -1,5 +1,7 @@
 @import "tailwindcss";
+
 html { scroll-behavior: smooth; }
+html, body { overflow-x: hidden; }
 
 /* Every button feels pressable */
 button, a { -webkit-tap-highlight-color: transparent; }
