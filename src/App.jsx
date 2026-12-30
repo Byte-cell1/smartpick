@@ -8,11 +8,11 @@ function Brand({ dark = false }) {
   return (
     <a
       href="#top"
-      className={`flex items-center gap-2.5 font-extrabold text-lg tracking-tight flex-shrink-0 ${
+      className={`flex items-center gap-2 font-extrabold text-lg flex-shrink-0 ${
         dark ? "text-white" : "text-[#0b1c30]"
       }`}
     >
-      <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0b1c30] via-[#16a34a] to-[#ff7a00] text-white grid place-items-center text-sm shadow-sm">
+      <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0b1c30] via-[#16a34a] to-[#ff7a00] text-white grid place-items-center text-sm shadow-sm">
         <i className="fa-solid fa-bolt" />
       </span>
       <span>
@@ -51,7 +51,7 @@ function HamburgerIcon({ open = false }) {
   );
 }
 
-/* ================= HEADER (Left-aligned nav links + Centnre right auth) ================= */
+/* ================= HEADER (Left-aligned nav + Centnre Auth) ================= */
 function Header({
   onToggleMenu,
   menuOpen,
@@ -64,10 +64,9 @@ function Header({
   return (
     <header className="sticky top-0 z-50 bg-[#c4c8ce]/95 backdrop-blur-xl border-b border-black/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-6">
-        {/* Brand */}
         <Brand />
 
-        {/* Your own nav links, left-aligned (not centered) */}
+        {/* Left-aligned own nav links */}
         <nav className="hidden md:flex items-center gap-7 text-[13px] font-semibold text-[#1e293b] ml-4">
           <a href="#top" className="hover:text-black transition">
             Home
@@ -89,7 +88,6 @@ function Header({
           </button>
         </nav>
 
-        {/* Right side auth */}
         <div className="ml-auto flex items-center gap-2.5">
           {user ? (
             <div className="flex items-center gap-2">
@@ -125,7 +123,6 @@ function Header({
             </>
           )}
 
-          {/* Gold hamburger on mobile */}
           <button
             onClick={onToggleMenu}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -235,148 +232,120 @@ function MobileDrawer({
   );
 }
 
-/* ================= HERO SECTION (Sky Blue + Floating Cards) ================= */
-function HeroSection({ onGoSignup, onGoLogin, onGoDashboard }) {
+/* ================= ORIGINAL HERO SECTION (Restored) ================= */
+function HeroSection({ onGoSignup }) {
   const [email, setEmail] = useState("");
-
-  const fanCards = [
-    {
-      title: "Affiliate Foundations",
-      tag: "Course",
-      stat: "4.9 ★",
-      color: "from-[#0ea5e9] to-[#2563eb]",
-      icon: "fa-graduation-cap",
-    },
-    {
-      title: "Traffic Mastery",
-      tag: "Course",
-      stat: "12k students",
-      color: "from-[#16a34a] to-[#065f46]",
-      icon: "fa-chart-line",
-    },
-    {
-      title: "Analytics & Scaling",
-      tag: "Course",
-      stat: "₦4.2M paid",
-      color: "from-[#ff7a00] to-[#d97706]",
-      icon: "fa-bullseye",
-    },
-    {
-      title: "Email & Leads",
-      tag: "Course",
-      stat: "New",
-      color: "from-[#7c3aed] to-[#4c1d95]",
-      icon: "fa-envelope-open-text",
-    },
-    {
-      title: "Launch Checklist",
-      tag: "Template",
-      stat: "PDF",
-      color: "from-[#0f172a] to-[#1e293b]",
-      icon: "fa-clipboard-check",
-    },
-  ];
-
   return (
     <section
       id="courses"
-      className="relative overflow-hidden bg-gradient-to-b from-[#0ea5e9] via-[#38bdf8] to-[#bae6fd] text-white"
+      className="relative overflow-hidden bg-[#fbfaf8] py-14 md:py-20 border-b border-slate-100"
     >
-      {/* Cloudy sky glows */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute top-8 left-10 w-80 h-80 rounded-full bg-white/35 blur-3xl" />
-        <div className="absolute top-1/3 right-12 w-96 h-96 rounded-full bg-white/30 blur-3xl" />
-        <div className="absolute bottom-0 left-1/4 w-[520px] h-64 rounded-full bg-white/45 blur-2xl" />
-      </div>
+      <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-[1.05fr_0.95fr] gap-12 items-center">
+        <div>
+          <h1 className="text-4xl md:text-[3.2rem] font-extrabold tracking-tight text-[#0b1c30] leading-[1.12] mb-5">
+            We Make Your Business More Effectively
+          </h1>
+          <p className="text-slate-500 text-sm md:text-base leading-relaxed max-w-md mb-8">
+            SmartPick helps you build a profitable affiliate business, manage
+            your digital store, and scale your traffic with proven tools —
+            without the guesswork.
+          </p>
 
-      <div className="relative max-w-6xl mx-auto px-6 pt-14 pb-0 text-center">
-        <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-[1.1] max-w-2xl mx-auto mb-4 drop-shadow-sm">
-          Building the future with
-          <br />
-          AI and strategy
-        </h1>
-        <p className="text-white/90 text-xs sm:text-sm max-w-md mx-auto mb-7 leading-relaxed">
-          SmartPick helps creators and sellers build profitable digital
-          storefronts, manage courses, and scale affiliate traffic.
-        </p>
-
-        <div className="flex flex-wrap items-center justify-center gap-3 mb-10">
-          <button
-            onClick={onGoLogin}
-            className="px-5 py-2.5 rounded-full bg-[#0c4a6e]/70 hover:bg-[#0c4a6e] text-white text-xs font-bold backdrop-blur border border-white/20 transition"
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (email.trim()) onGoSignup();
+            }}
+            className="bg-white p-2 pl-4 rounded-full border border-slate-200 shadow-lg shadow-slate-200/60 flex items-center max-w-md mb-10"
           >
-            Log in
-          </button>
-          <button
-            onClick={onGoSignup}
-            className="px-6 py-2.5 rounded-full bg-[#d9f99d] hover:bg-[#bef264] text-[#0b1c30] text-xs font-extrabold shadow-lg shadow-sky-900/20 transition inline-flex items-center gap-2"
-          >
-            Get Started{" "}
-            <span className="w-5 h-5 rounded-full bg-[#0b1c30] text-white grid place-items-center text-[10px]">
-              →
-            </span>
-          </button>
-        </div>
+            <i className="fa-regular fa-envelope text-slate-400 mr-3 text-sm" />
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter your email..."
+              className="flex-1 text-sm bg-transparent focus:outline-none text-[#0b1c30] placeholder:text-slate-400"
+            />
+            <button
+              type="submit"
+              className="px-6 py-3 rounded-full bg-[#ff7a00] hover:bg-[#e66a00] text-white font-bold text-xs shadow-md shadow-orange-500/30 transition whitespace-nowrap"
+            >
+              Start Now
+            </button>
+          </form>
 
-        {/* Floating fanned cards */}
-        <div className="relative max-w-5xl mx-auto h-[230px] sm:h-[280px] select-none">
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-center gap-3 sm:gap-5 px-4">
-            {fanCards.map((c, idx) => {
-              const offsets = [
-                "translate-y-8 -rotate-6 scale-90",
-                "translate-y-2 -rotate-3 scale-95",
-                "translate-y-0 rotate-0 scale-100 z-20",
-                "translate-y-2 rotate-3 scale-95",
-                "translate-y-8 rotate-6 scale-90",
-              ];
-              return (
+          <div className="flex items-center gap-4">
+            <div className="flex -space-x-2.5">
+              {[1, 2, 3, 4].map((n) => (
                 <div
-                  key={c.title}
-                  className={`w-36 sm:w-44 rounded-2xl bg-white text-[#0b1c30] shadow-2xl border border-white/60 overflow-hidden flex-shrink-0 transition-transform duration-300 hover:-translate-y-2 ${offsets[idx]}`}
+                  key={n}
+                  className="w-9 h-9 rounded-full border-2 border-white grid place-items-center text-xs font-extrabold text-white shadow-sm"
+                  style={{
+                    background:
+                      n === 1
+                        ? "#ff7a00"
+                        : n === 2
+                          ? "#0b1c30"
+                          : n === 3
+                            ? "#16a34a"
+                            : "#f59e0b",
+                  }}
                 >
-                  <div
-                    className={`h-20 sm:h-24 bg-gradient-to-br ${c.color} p-3 flex flex-col justify-between text-white`}
-                  >
-                    <span className="text-[10px] font-extrabold uppercase opacity-80">
-                      {c.tag}
-                    </span>
-                    <i className={`fa-solid ${c.icon} text-2xl opacity-90`} />
-                  </div>
-                  <div className="p-3 text-left">
-                    <div className="text-xs font-extrabold truncate">
-                      {c.title}
-                    </div>
-                    <div className="text-[10px] font-bold text-[#16a34a] mt-1">
-                      {c.stat}
-                    </div>
-                  </div>
+                  <i className="fa-solid fa-user text-[0.65rem]" />
                 </div>
-              );
-            })}
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-extrabold text-[#0b1c30]">
+                12,000+
+              </span>
+              <span className="text-xs text-slate-400 font-medium">
+                Happy Students
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="relative z-10 pb-6 -mt-2 flex items-center justify-center gap-1 text-amber-300 text-xs">
-          ★★★★★{" "}
-          <span className="text-white/90 font-semibold ml-1">
-            4.9 from 2,100+ creators
-          </span>
-        </div>
-      </div>
+        <div className="relative flex justify-center md:justify-end">
+          <div className="relative w-[310px] h-[310px] sm:w-[380px] sm:h-[380px]">
+            <div className="absolute inset-0 rounded-full bg-[#f8e8db]" />
+            <div className="absolute -right-4 top-8 w-4/5 h-4/5 rounded-full bg-[#ff7a00]/25" />
+            <div className="absolute -left-3 bottom-2 w-3/5 h-3/5 rounded-full bg-[#16a34a]/10" />
 
-      {/* Trust strip */}
-      <div className="bg-white border-b border-slate-200 py-4">
-        <div className="max-w-6xl mx-auto px-6 flex flex-wrap items-center justify-around gap-6 text-slate-400 text-xs font-bold">
-          {["Paystack", "Flutterwave", "Selar", "Gumroad", "Kuda", "Moniepoint"].map(
-            (n) => (
-              <span
-                key={n}
-                className="flex items-center gap-2 hover:text-slate-600 transition"
-              >
-                <i className="fa-solid fa-circle-check text-slate-300" /> {n}
+            <img
+              src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=700&q=80"
+              alt="Business professional"
+              className="relative z-10 w-full h-full object-cover rounded-full border-[6px] border-white shadow-2xl"
+            />
+
+            <div className="absolute z-20 -left-4 sm:-left-8 top-8 bg-white rounded-2xl px-4 py-2.5 shadow-xl border border-slate-100 flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-xl bg-[#0b1c30] text-white grid place-items-center text-xs">
+                <i className="fa-solid fa-chart-line" />
               </span>
-            )
-          )}
+              <div>
+                <div className="text-[0.65rem] font-bold text-slate-400 uppercase">
+                  Sales Growth
+                </div>
+                <div className="text-xs font-extrabold text-[#0b1c30]">
+                  +24.8%
+                </div>
+              </div>
+            </div>
+
+            <div className="absolute z-20 -left-2 sm:-left-6 bottom-6 bg-white rounded-2xl px-4 py-2.5 shadow-xl border border-slate-100 flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-xl bg-[#ff7a00]/15 text-[#ff7a00] grid place-items-center text-xs">
+                <i className="fa-solid fa-bullseye" />
+              </span>
+              <div>
+                <div className="text-[0.65rem] font-bold text-slate-400 uppercase">
+                  Goal Progress
+                </div>
+                <div className="text-xs font-extrabold text-[#0b1c30]">
+                  68% Achieved
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -718,7 +687,7 @@ function ProductStrip({ onGoSignup }) {
   );
 }
 
-/* ================= CLEAN PREMIUM FOOTER + CENTNRE HANDLE CTA ================= */
+/* ================= CLEAN PREMIUM FOOTER ================= */
 function Footer({ onGoSignup }) {
   const [handle, setHandle] = useState("");
 
@@ -849,7 +818,6 @@ function Footer({ onGoSignup }) {
           </div>
         </div>
 
-        {/* Affiliate disclosure + bottom bar */}
         <div className="border-t border-white/10">
           <div className="max-w-6xl mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
             <span>© 2025 SmartPick. All rights reserved.</span>
@@ -882,14 +850,12 @@ function Toast({ message }) {
 
 /* ================= APP ================= */
 export default function App() {
-  // "home" | "login" | "signup" | "dashboard"
   const [view, setView] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState(null);
 
-  /* ---------- SUPABASE AUTH SESSION ---------- */
   useEffect(() => {
     let alive = true;
 
@@ -929,8 +895,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const locked = menuOpen;
-    document.body.style.overflow = locked ? "hidden" : "";
+    document.body.style.overflow = menuOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
@@ -938,9 +903,7 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === "Escape") {
-        setMenuOpen(false);
-      }
+      if (e.key === "Escape") setMenuOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -973,7 +936,6 @@ export default function App() {
     }
   };
 
-  /* ================= FULL-PAGE LOGIN VIEW ================= */
   if (view === "login" || view === "signup") {
     return (
       <>
@@ -987,7 +949,6 @@ export default function App() {
     );
   }
 
-  /* ================= FULL-PAGE DASHBOARD VIEW ================= */
   if (view === "dashboard") {
     if (!user) {
       return (
@@ -1013,7 +974,6 @@ export default function App() {
     );
   }
 
-  /* ================= HOME VIEW ================= */
   return (
     <div
       id="top"
@@ -1039,11 +999,7 @@ export default function App() {
       />
 
       <main>
-        <HeroSection
-          onGoSignup={() => setView("signup")}
-          onGoLogin={() => setView("login")}
-          onGoDashboard={goDashboard}
-        />
+        <HeroSection onGoSignup={() => setView("signup")} />
         <BentoStats />
         <HowItWorks onGoSignup={() => setView("signup")} />
         <Resources />
