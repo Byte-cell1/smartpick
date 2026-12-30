@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Login from "./Login.jsx";
 import Dashboard from "./Dashboard.jsx";
 import { supabase } from "./supabaseClient";
@@ -8,42 +8,162 @@ const LOCALE = "en-NG";
 const money = (n) =>
   "₦" + Number(n || 0).toLocaleString(LOCALE, { maximumFractionDigits: 0 });
 
+const HERO_SLIDES = [
+  {
+    eyebrow: "SMART AFFILIATE COMMERCE",
+    title: "Turn your audience into a profitable digital store.",
+    highlight: "profitable",
+    desc: "SmartPick gives you the courses, the storefront, and the payouts — so you can start earning from what you already know.",
+    image:
+      "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1600&q=80",
+    fallback: "from-[#0b1c30] via-[#102542] to-[#1a365d]",
+  },
+  {
+    eyebrow: "LAUNCH IN MINUTES",
+    title: "Launch your first digital product in 5 minutes.",
+    highlight: "5 minutes",
+    desc: "Pick from proven courses, templates and e-books, publish them to your storefront, and share one link.",
+    image:
+      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=1600&q=80",
+    fallback: "from-[#0b1c30] via-[#0f2a3d] to-[#134e4a]",
+  },
+  {
+    eyebrow: "80% SELLER PAYOUT",
+    title: "Keep 80% of every sale. Get paid to your bank.",
+    highlight: "80%",
+    desc: "Share your personal link on TikTok, WhatsApp or your blog. Track sales and request payouts anytime.",
+    image:
+      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1600&q=80",
+    fallback: "from-[#0b1c30] via-[#2a1a0a] to-[#4a2a08]",
+  },
+];
+
 const FALLBACK_PRODUCTS = [
   {
     id: "demo-1",
     title: "Affiliate Foundations",
     category: "course",
-    description: "Pick your first winning product.",
+    description: "Pick your first winning product and validate it in 48 hours.",
     price: 7500,
     image_url:
       "https://images.unsplash.com/photo-1552664730-d307ca884978?w=600&q=80",
+    rating: "4.9",
+    sold: 342,
+    tag: "Bestseller",
   },
   {
     id: "demo-2",
     title: "Traffic Mastery",
     category: "course",
-    description: "Blog, TikTok, and WhatsApp funnels.",
+    description: "Blog, TikTok, and WhatsApp funnels that bring buyers daily.",
     price: 9000,
     image_url:
       "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&q=80",
+    rating: "4.8",
+    sold: 219,
+    tag: "Popular",
   },
   {
     id: "demo-3",
     title: "Analytics & Scaling",
     category: "course",
-    description: "Double down on what works.",
+    description: "Double down on what works with simple weekly profit metrics.",
     price: 12000,
     image_url:
       "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&q=80",
+    rating: "4.9",
+    sold: 184,
+    tag: "Advanced",
   },
   {
     id: "demo-4",
     title: "Profit Tracker Sheet",
     category: "template",
-    description: "Track profit, loss, and cash flow.",
+    description: "Automated spreadsheet to track profit, loss, and cash flow.",
     price: 3900,
     image_url:
       "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=500&q=80",
+    rating: "4.7",
+    sold: 410,
+    tag: "Template",
+  },
+  {
+    id: "demo-5",
+    title: "Affiliate Launch Checklist",
+    category: "template",
+    description: "Step-by-step 7-day launch checklist used by top sellers.",
+    price: 3500,
+    image_url:
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=500&q=80",
+    rating: "4.9",
+    sold: 275,
+    tag: "Template",
+  },
+  {
+    id: "demo-6",
+    title: "WhatsApp Sales Scripts",
+    category: "ebook",
+    description: "Copy-paste DM scripts that convert cold chats into sales.",
+    price: 2800,
+    image_url:
+      "https://images.unsplash.com/photo-1556742111-a301076d9d18?w=500&q=80",
+    rating: "4.8",
+    sold: 512,
+    tag: "E-book",
+  },
+  {
+    id: "demo-7",
+    title: "Content Calendar Template",
+    category: "template",
+    description: "30-day content planner tailored for Nigerian creator pages.",
+    price: 4200,
+    image_url:
+      "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=500&q=80",
+    rating: "4.6",
+    sold: 163,
+    tag: "Template",
+  },
+  {
+    id: "demo-8",
+    title: "Email & Leads",
+    category: "course",
+    description: "Build a list that buys repeatedly without paid ads.",
+    price: 6500,
+    image_url:
+      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&q=80",
+    rating: "4.9",
+    sold: 198,
+    tag: "Beginner",
+  },
+];
+
+const CATEGORY_TABS = [
+  { key: "all", label: "All Products" },
+  { key: "course", label: "Courses" },
+  { key: "template", label: "Templates" },
+  { key: "ebook", label: "E-books" },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: "How much do I keep on every sale?",
+    a: "You keep 80% of every sale. SmartPick takes a 20% platform fee, and there are no monthly subscriptions or hidden charges.",
+  },
+  {
+    q: "How do payouts work?",
+    a: "Request a payout from your dashboard anytime. Payouts are processed to your Nigerian bank account once approved, with a full payout history.",
+  },
+  {
+    q: "Do I need to create my own products?",
+    a: "No. You can start selling courses, templates, and e-books already in the SmartPick catalog, or publish your own from the dashboard.",
+  },
+  {
+    q: "How do I share my store?",
+    a: "After signing up you get a personal storefront link like smartpick.com/@yourname. Share it on WhatsApp, TikTok, X, Instagram or your blog.",
+  },
+  {
+    q: "Is there a monthly fee?",
+    a: "No. Creating an account and publishing products is free. We only earn when you make a sale.",
   },
 ];
 
@@ -56,7 +176,7 @@ function Brand({ dark = false }) {
         dark ? "text-white" : "text-[#0b1c30]"
       }`}
     >
-      <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0b1c30] via-[#16a34a] to-[#ff7a00] text-white grid place-items-center text-sm shadow-sm">
+      <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0b1c30] via-[#16a34a] to-[#ff7a00] text-white grid place-items-center text-sm shadow-sm">
         <i className="fa-solid fa-bolt" />
       </span>
       <span>
@@ -95,7 +215,36 @@ function HamburgerIcon({ open = false }) {
   );
 }
 
-/* ================= HEADER (Left-aligned nav + authReady guard) ================= */
+/* ================= NAV LINK WITH SLIDING UNDERLINE ================= */
+function NavLink({ href, onClick, active, children }) {
+  const cls = `relative group inline-flex items-center py-1 text-[13px] font-semibold tracking-tight transition-colors duration-200 ${
+    active ? "text-[#ff7a00]" : "text-[#0b1c30]/80 hover:text-[#ff7a00]"
+  }`;
+  const underline = (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute left-0 -bottom-0.5 h-[2px] w-full origin-left rounded-full bg-[#ff7a00] transition-transform duration-300 ease-out ${
+        active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+      }`}
+    />
+  );
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={cls}>
+        {children}
+        {underline}
+      </button>
+    );
+  }
+  return (
+    <a href={href} className={cls} aria-current={active ? "page" : undefined}>
+      {children}
+      {underline}
+    </a>
+  );
+}
+
+/* ================= HEADER ================= */
 function Header({
   onToggleMenu,
   menuOpen,
@@ -108,64 +257,48 @@ function Header({
   activeSection,
 }) {
   return (
-    <header className="sticky top-0 z-50 bg-[#c4c8ce]/95 backdrop-blur-xl border-b border-black/10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-6">
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-[0_1px_0_rgba(15,23,42,0.04)]">
+      <div className="max-w-[1140px] mx-auto px-4 sm:px-6 h-16 flex items-center gap-6">
         <Brand />
 
-        <nav className="hidden md:flex items-center gap-7 text-[13px] font-semibold text-[#1e293b] ml-4">
-          <a
-            href="#top"
-            aria-current={activeSection === "top" ? "page" : undefined}
-            className="hover:text-black transition"
-          >
+        <nav className="hidden md:flex items-center gap-7 ml-4">
+          <NavLink href="#top" active={activeSection === "hero" || activeSection === "top"}>
             Home
-          </a>
-          <a
-            href="#fan"
-            aria-current={activeSection === "fan" ? "page" : undefined}
-            className="hover:text-black transition"
-          >
+          </NavLink>
+          <NavLink href="#fan" active={activeSection === "fan"}>
             Features
-          </a>
-          <a
-            href="#resources"
-            aria-current={activeSection === "resources" ? "page" : undefined}
-            className="hover:text-black transition"
-          >
+          </NavLink>
+          <NavLink href="#how" active={activeSection === "how"}>
+            How It Works
+          </NavLink>
+          <NavLink href="#resources" active={activeSection === "resources"}>
             Resources
-          </a>
-          <a
-            href="#products"
-            aria-current={activeSection === "products" ? "page" : undefined}
-            className="hover:text-black transition"
-          >
+          </NavLink>
+          <NavLink href="#products" active={activeSection === "products"}>
             Products
-          </a>
-          <button
-            onClick={onGoDashboard}
-            className="hover:text-black transition font-semibold"
-          >
+          </NavLink>
+          <NavLink onClick={onGoDashboard} active={false}>
             Dashboard
-          </button>
+          </NavLink>
         </nav>
 
         <div className="ml-auto flex items-center gap-2.5">
           {!authReady ? (
             <div className="hidden sm:flex items-center gap-2">
-              <span className="w-20 h-9 rounded-full bg-black/10 animate-pulse" />
-              <span className="w-24 h-9 rounded-full bg-black/10 animate-pulse" />
+              <span className="w-20 h-9 rounded-md bg-slate-200/70 animate-pulse" />
+              <span className="w-24 h-9 rounded-md bg-slate-200/70 animate-pulse" />
             </div>
           ) : user ? (
             <div className="flex items-center gap-2">
               <button
                 onClick={onGoDashboard}
-                className="hidden sm:inline-flex h-9 px-4 rounded-full border border-slate-700/40 text-xs font-bold text-[#0b1c30] hover:border-black transition items-center bg-white/30"
+                className="hidden sm:inline-flex h-9 px-4 rounded-md border border-slate-300 text-xs font-bold text-[#0b1c30] hover:border-[#ff7a00] hover:text-[#ff7a00] transition items-center"
               >
                 {user.name || user.email}
               </button>
               <button
                 onClick={onLogout}
-                className="h-9 px-4 rounded-full border border-slate-700/40 text-xs font-bold text-[#0b1c30] hover:border-rose-600 hover:text-rose-700 transition"
+                className="h-9 px-4 rounded-md border border-slate-300 text-xs font-bold text-[#0b1c30] hover:border-rose-500 hover:text-rose-600 transition"
               >
                 Log out
               </button>
@@ -174,17 +307,15 @@ function Header({
             <>
               <button
                 onClick={onGoLogin}
-                className="hidden sm:inline-flex h-9 px-5 rounded-full border-2 border-slate-700/50 text-[#0b1c30] hover:border-black text-xs font-bold transition items-center"
+                className="hidden sm:inline-flex h-9 px-5 rounded-md border border-[#0b1c30]/25 text-[#0b1c30] hover:border-[#ff7a00] hover:text-[#ff7a00] text-xs font-bold transition items-center"
               >
                 Log in
               </button>
               <button
                 onClick={onGoSignup}
-                className="relative hidden sm:inline-flex items-center justify-center h-9 px-5 rounded-full p-[2px] bg-gradient-to-r from-[#3b82f6] via-[#a855f7] to-[#22c55e] hover:brightness-110 transition shadow-sm"
+                className="hidden sm:inline-flex h-9 px-5 rounded-md bg-[#ff7a00] hover:bg-[#e66a00] text-white text-xs font-extrabold transition shadow-sm items-center"
               >
-                <span className="w-full h-full rounded-full bg-[#0a0a0a] text-white text-xs font-extrabold flex items-center justify-center px-4">
-                  Sign up
-                </span>
+                Sign up
               </button>
             </>
           )}
@@ -225,39 +356,46 @@ function MobileDrawer({
         <a
           href="#top"
           onClick={onClose}
-          className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#4ade80]"
+          className="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#ff7a00]"
         >
-          <i className="fa-solid fa-house w-4 text-[#4ade80]" /> Home
+          <i className="fa-solid fa-house w-4 text-[#ff7a00]" /> Home
         </a>
         <a
           href="#fan"
           onClick={onClose}
-          className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#4ade80]"
+          className="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#ff7a00]"
         >
-          <i className="fa-solid fa-chart-pie w-4 text-[#4ade80]" /> Features
+          <i className="fa-solid fa-chart-pie w-4 text-[#ff7a00]" /> Features
+        </a>
+        <a
+          href="#how"
+          onClick={onClose}
+          className="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#ff7a00]"
+        >
+          <i className="fa-solid fa-list-check w-4 text-[#ff7a00]" /> How It Works
         </a>
         <a
           href="#resources"
           onClick={onClose}
-          className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#4ade80]"
+          className="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#ff7a00]"
         >
-          <i className="fa-solid fa-book-open w-4 text-[#4ade80]" /> Resources
+          <i className="fa-solid fa-book-open w-4 text-[#ff7a00]" /> Resources
         </a>
         <a
           href="#products"
           onClick={onClose}
-          className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#4ade80]"
+          className="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#ff7a00]"
         >
-          <i className="fa-solid fa-box w-4 text-[#4ade80]" /> Products
+          <i className="fa-solid fa-box w-4 text-[#ff7a00]" /> Products
         </a>
         <button
           onClick={() => {
             onClose();
             onGoDashboard();
           }}
-          className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#4ade80]"
+          className="w-full flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#ff7a00]"
         >
-          <i className="fa-solid fa-chart-line w-4 text-[#4ade80]" /> Dashboard
+          <i className="fa-solid fa-chart-line w-4 text-[#ff7a00]" /> Dashboard
         </button>
 
         <div className="h-px bg-white/10 my-2" />
@@ -268,7 +406,7 @@ function MobileDrawer({
               onClose();
               onLogout();
             }}
-            className="w-full mt-2 px-4 py-3 rounded-full bg-white/10 text-white font-bold text-sm"
+            className="w-full mt-2 px-4 py-3 rounded-md bg-white/10 text-white font-bold text-sm"
           >
             Logout ({user.email})
           </button>
@@ -279,7 +417,7 @@ function MobileDrawer({
                 onClose();
                 onGoLogin();
               }}
-              className="w-full mt-2 px-4 py-3 rounded-full border border-white/30 text-white font-bold text-sm"
+              className="w-full mt-2 px-4 py-3 rounded-md border border-white/30 text-white font-bold text-sm"
             >
               Log in
             </button>
@@ -288,7 +426,7 @@ function MobileDrawer({
                 onClose();
                 onGoSignup();
               }}
-              className="w-full mt-2 px-4 py-3 rounded-full bg-gradient-to-r from-[#3b82f6] via-[#a855f7] to-[#22c55e] text-white font-extrabold text-sm shadow-md"
+              className="w-full mt-2 px-4 py-3 rounded-md bg-[#ff7a00] text-white font-extrabold text-sm shadow-md"
             >
               Sign up
             </button>
@@ -299,8 +437,103 @@ function MobileDrawer({
   );
 }
 
-/* ================= DARK THEME HERO SECTION ================= */
-function HeroSection({ onGoSignup, onLeadCaptured }) {
+/* ================= HERO SLIDER (Exact Screenshot Style) ================= */
+function HeroSlider({ onGoSignup, onGoLogin }) {
+  const [slide, setSlide] = useState(1); // Start on "LAUNCH IN MINUTES" as in screenshot
+
+  useEffect(() => {
+    const t = setInterval(
+      () => setSlide((s) => (s + 1) % HERO_SLIDES.length),
+      6500
+    );
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <section id="hero" className="relative overflow-hidden bg-[#0b1c30]">
+      <div className="relative min-h-[520px] md:min-h-[560px]">
+        {HERO_SLIDES.map((s, i) => {
+          const parts = s.title.split(s.highlight);
+          return (
+            <div
+              key={i}
+              className={`absolute inset-0 transition-opacity duration-700 ${
+                i === slide
+                  ? "opacity-100 z-10"
+                  : "opacity-0 z-0 pointer-events-none"
+              }`}
+              aria-hidden={i !== slide}
+            >
+              <div className={`absolute inset-0 bg-gradient-to-br ${s.fallback}`} />
+              <img
+                src={s.image}
+                alt=""
+                className="absolute inset-0 w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.opacity = "0";
+                }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0b1c30]/95 via-[#0b1c30]/80 to-[#0b1c30]/45" />
+
+              <div className="relative h-full max-w-[1140px] mx-auto px-6 flex items-center pt-8 pb-24">
+                <div className="max-w-[560px]">
+                  <span className="inline-flex items-center gap-3 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#ff9d2e] mb-4">
+                    <span className="w-6 h-[2px] bg-[#ff7a00]" />
+                    {s.eyebrow}
+                  </span>
+                  <h1 className="text-3xl sm:text-4xl md:text-[50px] font-bold text-white leading-[1.08] tracking-tight mb-5">
+                    {parts[0]}
+                    {parts.length > 1 && (
+                      <span className="text-[#ff7a00]">{s.highlight}</span>
+                    )}
+                    {parts[1]}
+                  </h1>
+                  <p className="text-white/85 text-sm md:text-[17px] leading-relaxed max-w-[480px] mb-8">
+                    {s.desc}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      onClick={onGoSignup}
+                      className="px-7 py-3.5 rounded-md bg-[#ff7a00] hover:bg-[#e66a00] text-white text-sm font-bold shadow-lg shadow-orange-950/30 transition inline-flex items-center gap-2"
+                    >
+                      Get Started <i className="fa-solid fa-arrow-right text-xs" />
+                    </button>
+                    <button
+                      onClick={onGoLogin}
+                      className="px-7 py-3.5 rounded-md border border-white/30 bg-white/[0.04] hover:bg-white/10 text-white text-sm font-bold transition"
+                    >
+                      Log in
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Slide dots */}
+        <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+          {HERO_SLIDES.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={`Go to slide ${i + 1}`}
+              onClick={() => setSlide(i)}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                i === slide
+                  ? "w-6 bg-white"
+                  : "w-2 bg-white/40 hover:bg-white/70"
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ================= OVERLAPPING WHITE EMAIL CARD (Exact Screenshot Style) ================= */
+function EmailOverlapCard({ onGoSignup, onLeadCaptured, onGoProducts }) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
 
@@ -315,397 +548,401 @@ function HeroSection({ onGoSignup, onLeadCaptured }) {
     try {
       localStorage.setItem("sp_lead_email", trimmed);
     } catch {
-      /* ignore quota errors */
+      /* ignore */
     }
     onLeadCaptured?.(trimmed);
     onGoSignup();
   }
 
   return (
-    <section className="relative overflow-hidden bg-[#070b14] text-white">
-      {/* Ambient gradient orbs */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-40 -left-32 w-[520px] h-[520px] rounded-full bg-[#ff7a00]/25 blur-[120px]" />
-        <div className="absolute top-20 right-[-120px] w-[460px] h-[460px] rounded-full bg-[#16a34a]/20 blur-[120px]" />
-        <div className="absolute bottom-[-200px] left-1/3 w-[400px] h-[400px] rounded-full bg-[#3b82f6]/15 blur-[120px]" />
-        <div
-          className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
-            backgroundSize: "48px 48px",
-          }}
-        />
-      </div>
+    <div className="relative z-20 px-4 -mt-16 md:-mt-20">
+      <div className="max-w-[1140px] mx-auto bg-white rounded-xl shadow-[0_24px_60px_rgba(11,28,48,0.14)] border border-slate-200 p-5 md:p-8">
+        <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#ff7a00] mb-1">
+          START FREE — NO MONTHLY FEES
+        </div>
+        <h2 className="text-xl md:text-[22px] font-bold text-[#0b1c30] mb-5">
+          Create your storefront in minutes
+        </h2>
 
-      <div className="relative max-w-6xl mx-auto px-6 pt-16 pb-24 md:pt-24 md:pb-32 grid lg:grid-cols-[1.05fr_0.95fr] gap-12 items-center">
-        {/* LEFT — copy + email */}
-        <div>
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-bold text-slate-300 mb-6">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#ff7a00] animate-pulse" />
-            Built for Nigerian creators
-          </span>
-
-          <h1 className="text-4xl md:text-[3.4rem] font-extrabold tracking-tight leading-[1.08] mb-5">
-            Turn your audience into a{" "}
-            <span className="bg-gradient-to-r from-[#ff7a00] via-[#ffb347] to-[#ff7a00] bg-clip-text text-transparent">
-              profitable
-            </span>{" "}
-            digital store.
-          </h1>
-
-          <p className="text-slate-300 text-sm md:text-base leading-relaxed max-w-md mb-8">
-            SmartPick gives you the courses, the storefront, and the payouts —
-            so you can start earning from what you already know.
+        <form
+          onSubmit={submitEmail}
+          noValidate
+          className="flex flex-col sm:flex-row gap-3 mb-5"
+        >
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError("");
+            }}
+            placeholder="Enter your email address"
+            aria-label="Email address"
+            className="flex-1 h-12 px-4 rounded-md border border-slate-300 text-sm text-[#0b1c30] placeholder:text-slate-400 focus:outline-none focus:border-[#ff7a00] focus:ring-2 focus:ring-[#ff7a00]/15 transition bg-white"
+          />
+          <button
+            type="submit"
+            className="h-12 px-8 rounded-md bg-[#ff7a00] hover:bg-[#e66a00] text-white text-sm font-extrabold transition shadow-sm whitespace-nowrap"
+          >
+            Start free →
+          </button>
+        </form>
+        {error && (
+          <p className="text-rose-600 text-xs font-semibold -mt-3 mb-3">
+            {error}
           </p>
+        )}
 
-          {/* Email capture */}
-          <form
-            onSubmit={submitEmail}
-            noValidate
-            className="flex items-center gap-2 p-1.5 pl-5 rounded-full bg-white/[0.06] border border-white/10 backdrop-blur max-w-md mb-2 focus-within:border-[#ff7a00]/60 transition"
-          >
-            <i className="fa-regular fa-envelope text-slate-400 text-sm" />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (error) setError("");
-              }}
-              placeholder="Enter your email..."
-              aria-label="Email address"
-              className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none min-w-0"
-            />
-            <button
-              type="submit"
-              className="px-5 py-2.5 rounded-full bg-[#ff7a00] hover:bg-[#e66a00] text-white text-xs font-extrabold whitespace-nowrap shadow-lg shadow-orange-500/30 transition"
-            >
-              Start free →
-            </button>
-          </form>
-          {error && (
-            <p className="text-rose-400 text-xs font-semibold mb-3 pl-2">
-              {error}
-            </p>
-          )}
-
-          <div className="flex items-center gap-4 text-xs text-slate-400 mt-4">
-            <div className="flex -space-x-2">
-              {["#ff7a00", "#16a34a", "#3b82f6", "#a855f7"].map((c, i) => (
-                <span
-                  key={i}
-                  className="w-7 h-7 rounded-full border-2 border-[#070b14] grid place-items-center text-[9px] font-extrabold text-white"
-                  style={{ background: c }}
-                >
-                  {String.fromCharCode(65 + i)}
-                </span>
-              ))}
-            </div>
-            <span>
-              <b className="text-white">12,000+</b> creators already earning
-            </span>
-          </div>
-        </div>
-
-        {/* RIGHT — dashboard preview with floating cards */}
-        <div className="relative h-[380px] md:h-[440px]">
-          {/* Main "screenshot" card */}
-          <div className="absolute inset-x-4 top-8 bottom-8 rounded-2xl bg-gradient-to-br from-[#0f1c34] to-[#0b1528] border border-white/10 shadow-2xl shadow-black/50 overflow-hidden">
-            <div className="h-8 bg-white/[0.03] border-b border-white/5 flex items-center px-3 gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500/70" />
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400/70" />
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/70" />
-              <span className="ml-3 text-[10px] text-slate-500 font-mono">
-                smartpick.app/dashboard
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-3 pt-1 text-xs font-semibold text-[#0b1c30]">
+          {[
+            { icon: "fa-percent", text: "Keep 80% of every sale" },
+            { icon: "fa-link", text: "Instant storefront link" },
+            { icon: "fa-bolt", text: "Live in under 5 minutes" },
+          ].map((item) => (
+            <div key={item.text} className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-md bg-orange-50 text-[#ff7a00] grid place-items-center flex-shrink-0">
+                <i className={`fa-solid ${item.icon} text-[11px]`} />
               </span>
+              <span>{item.text}</span>
             </div>
-
-            <div className="p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
-                    Total Earnings
-                  </div>
-                  <div className="text-xl font-extrabold">₦842,500</div>
-                </div>
-                <span className="px-2 py-1 rounded-full bg-[#16a34a]/20 text-[#4ade80] text-[10px] font-extrabold">
-                  ▲ 24.8%
-                </span>
-              </div>
-
-              <div className="h-24 rounded-xl bg-white/[0.03] border border-white/5 relative overflow-hidden">
-                <svg
-                  viewBox="0 0 200 80"
-                  className="absolute inset-0 w-full h-full"
-                >
-                  <defs>
-                    <linearGradient id="heroGrad" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="#ff7a00" stopOpacity="0.4" />
-                      <stop offset="100%" stopColor="#ff7a00" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M0,60 C30,40 50,55 80,35 C110,15 140,30 170,20 C185,15 195,18 200,10 L200,80 L0,80 Z"
-                    fill="url(#heroGrad)"
-                  />
-                  <path
-                    d="M0,60 C30,40 50,55 80,35 C110,15 140,30 170,20 C185,15 195,18 200,10"
-                    fill="none"
-                    stroke="#ff7a00"
-                    strokeWidth="2"
-                  />
-                </svg>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { l: "Orders", v: "184" },
-                  { l: "Leads", v: "1,240" },
-                  { l: "Avg", v: "₦4.6k" },
-                ].map((s) => (
-                  <div
-                    key={s.l}
-                    className="rounded-lg bg-white/[0.03] border border-white/5 p-2"
-                  >
-                    <div className="text-[9px] text-slate-500 font-bold uppercase">
-                      {s.l}
-                    </div>
-                    <div className="text-xs font-extrabold">{s.v}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Floating card: notification */}
-          <div className="absolute -top-2 right-0 bg-white text-[#0b1c30] rounded-xl px-3 py-2 shadow-xl border border-slate-100 flex items-center gap-2 animate-[float_6s_ease-in-out_infinite]">
-            <span className="w-7 h-7 rounded-lg bg-[#16a34a] text-white grid place-items-center text-xs">
-              <i className="fa-solid fa-check" />
-            </span>
-            <div className="leading-tight">
-              <div className="text-[10px] font-extrabold">New sale</div>
-              <div className="text-[9px] text-slate-500">+₦7,500</div>
-            </div>
-          </div>
-
-          {/* Floating card: payout */}
-          <div
-            className="absolute bottom-0 -left-2 bg-[#0b1528] border border-white/10 rounded-xl px-3 py-2 shadow-xl flex items-center gap-2 animate-[float_7s_ease-in-out_infinite]"
-            style={{ animationDelay: "-2s" }}
+          ))}
+          <button
+            onClick={onGoProducts}
+            className="sm:ml-auto text-xs font-extrabold text-[#ff7a00] hover:text-[#e66a00] transition inline-flex items-center gap-1.5"
           >
-            <span className="w-7 h-7 rounded-lg bg-[#ff7a00]/20 text-[#ff7a00] grid place-items-center text-xs">
-              <i className="fa-solid fa-wallet" />
-            </span>
-            <div className="leading-tight">
-              <div className="text-[10px] font-extrabold text-white">
-                Payout sent
-              </div>
-              <div className="text-[9px] text-slate-400">
-                ₦120,000 · just now
-              </div>
-            </div>
-          </div>
-
-          {/* Floating card: live dot */}
-          <div
-            className="absolute top-24 -left-4 bg-[#16a34a] text-white rounded-full px-3 py-1 text-[10px] font-extrabold shadow-lg shadow-green-500/40 flex items-center gap-1.5 animate-[float_5s_ease-in-out_infinite]"
-            style={{ animationDelay: "-1s" }}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            Live · 3 sales today
-          </div>
+            Browse catalog <i className="fa-solid fa-arrow-right text-[10px]" />
+          </button>
         </div>
       </div>
+    </div>
+  );
+}
 
-      {/* Trust strip */}
-      <div className="relative border-t border-white/5 bg-black/20">
-        <div className="max-w-6xl mx-auto px-6 py-6 flex flex-wrap items-center justify-center md:justify-between gap-6 text-slate-500">
-          <span className="text-[11px] font-bold uppercase tracking-widest">
-            Trusted by creators from
-          </span>
-          {["Paystack", "Flutterwave", "Selar", "Gumroad", "Kuda"].map((n) => (
-            <span
-              key={n}
-              className="text-sm md:text-base font-extrabold text-slate-400/70 hover:text-slate-300 transition"
+/* ================= STATS COUNTERS + PARTNER STRIP ================= */
+function StatsCounters() {
+  const STATS = [
+    { value: "12,000+", label: "Active creators" },
+    { value: "80%", label: "Seller payout" },
+    { value: "₦4.2M", label: "Creator payouts processed" },
+    { value: "24/7", label: "Storefront online" },
+  ];
+
+  return (
+    <section className="bg-white pt-12 pb-10 border-b border-slate-100">
+      <div className="max-w-[1140px] mx-auto px-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 mb-10">
+          {STATS.map((s) => (
+            <div
+              key={s.label}
+              className="text-center px-4 lg:border-l lg:border-slate-200 lg:first:border-l-0"
             >
-              {n}
-            </span>
+              <div className="text-[36px] md:text-[52px] font-bold tracking-tight text-[#0b1c30] leading-none">
+                {s.value}
+              </div>
+              <div className="text-[13px] md:text-[15px] text-slate-500 font-medium mt-2.5">
+                {s.label}
+              </div>
+            </div>
           ))}
         </div>
-      </div>
 
-      <style>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-8px); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          [class*="animate-[float"] { animation: none !important; }
-        }
-      `}</style>
+        <div className="pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 text-xs font-semibold text-slate-400">
+          <span className="uppercase tracking-widest text-[10px] font-extrabold text-slate-400">
+            Payouts & checkout powered for Nigerian creators
+          </span>
+          <div className="flex flex-wrap items-center gap-6">
+            {["Paystack", "Flutterwave", "Kuda", "Selar", "Moniepoint"].map(
+              (partner) => (
+                <span
+                  key={partner}
+                  className="text-sm font-extrabold text-slate-500 hover:text-[#0b1c30] transition"
+                >
+                  {partner}
+                </span>
+              )
+            )}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
 
-/* ================= BENTO STATS ================= */
-function BentoStats() {
-  const TILES = [
+/* ================= NAVY FEATURE BAND WITH LIVE PREVIEW ================= */
+function FeatureBand() {
+  const FEATURES = [
     {
-      value: "80%",
-      label: "Seller payout",
-      sub: "You keep 80% of every sale. We take 20%.",
-      bg: "bg-[#ff7a00] text-white",
-      icon: "fa-percent",
+      icon: "fa-graduation-cap",
+      title: "Proven courses",
+      desc: "Curated courses, templates and e-books that convert.",
     },
     {
-      value: "5 min",
-      label: "Store setup",
-      sub: "Add a product, get your link, start sharing.",
-      bg: "bg-[#16a34a] text-white",
-      icon: "fa-bolt",
-    },
-    {
-      value: "₦0",
-      label: "Monthly fees",
-      sub: "No subscription. We only earn when you earn.",
-      bg: "bg-white text-[#0b1c30] border border-slate-200",
-      icon: "fa-money-bill-transfer",
-    },
-    {
-      value: "24/7",
-      label: "Storefront online",
-      sub: "Your products live even when you sleep",
-      bg: "bg-[#0b1c30] text-white",
       icon: "fa-store",
+      title: "Instant storefront",
+      desc: "Get a personal link and sell from anywhere.",
+    },
+    {
+      icon: "fa-money-bill-transfer",
+      title: "80% payout",
+      desc: "Keep 80% of every sale. No hidden fees.",
+    },
+    {
+      icon: "fa-chart-line",
+      title: "Live analytics",
+      desc: "Track sales, leads and payouts in real time.",
+    },
+    {
+      icon: "fa-link",
+      title: "Easy sharing",
+      desc: "Share on WhatsApp, TikTok, X or your blog.",
+    },
+    {
+      icon: "fa-bolt",
+      title: "Fast setup",
+      desc: "Launch your first product in under 5 minutes.",
     },
   ];
 
   return (
-    <section id="fan" className="py-16 bg-[#fbfaf8]">
-      <div className="max-w-6xl mx-auto px-6">
-        <div className="max-w-2xl mb-10">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#ff7a00]">
-            Why SmartPick
-          </span>
-          <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-[#0b1c30] mt-2">
-            Built for creators who want to{" "}
-            <span className="text-[#16a34a]">ship fast</span> and get paid.
-          </h2>
-        </div>
+    <section
+      id="fan"
+      className="relative overflow-hidden bg-[#0b1c30] py-16 md:py-20 text-white"
+    >
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.04]"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
+          backgroundSize: "48px 48px",
+        }}
+      />
+      <div className="relative max-w-[1140px] mx-auto px-6">
+        <div className="grid lg:grid-cols-[1.05fr_0.95fr] gap-12 items-center">
+          <div>
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#ff7a00]">
+              WHY SMARTPICK
+            </span>
+            <h2 className="text-2xl md:text-[36px] font-bold text-white tracking-tight leading-tight mt-2 mb-3">
+              Built like a financial platform, made for digital creators.
+            </h2>
+            <p className="text-slate-300 text-sm md:text-[15px] leading-relaxed mb-8">
+              Everything you need to publish digital products, share one link,
+              and collect transparent payouts — without building a website.
+            </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {TILES.map((t) => (
-            <div
-              key={t.label}
-              className={`rounded-2xl p-6 shadow-sm hover:-translate-y-1 hover:shadow-xl transition ${t.bg}`}
-            >
-              <div className="flex items-start justify-between mb-6">
-                <span className="w-10 h-10 rounded-xl bg-white/15 grid place-items-center">
-                  <i className={`fa-solid ${t.icon} text-sm`} />
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
+              {FEATURES.map((f) => (
+                <div key={f.title} className="group">
+                  <div className="w-12 h-12 rounded-xl bg-white/[0.06] border border-white/10 grid place-items-center mb-3 transition-colors duration-300 group-hover:bg-[#ff7a00]/15 group-hover:border-[#ff7a00]/40">
+                    <i
+                      className={`fa-solid ${f.icon} text-[18px] text-white transition-colors duration-300 group-hover:text-[#ff7a00]`}
+                    />
+                  </div>
+                  <h3 className="text-sm font-bold text-white">{f.title}</h3>
+                  <p className="text-[11px] text-slate-400 leading-relaxed mt-1">
+                    {f.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Realistic Live Payout & Sales Panel */}
+          <div className="relative">
+            <div className="rounded-2xl bg-gradient-to-b from-[#12213a] to-[#0d182b] border border-white/10 shadow-2xl p-5 md:p-6">
+              <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
+                <div>
+                  <div className="text-[10px] uppercase tracking-widest text-slate-400 font-bold">
+                    Creator Payout Ledger
+                  </div>
+                  <div className="text-xl font-extrabold text-white mt-0.5">
+                    ₦842,500{" "}
+                    <span className="text-xs font-bold text-[#4ade80] ml-1">
+                      ▲ 24.8%
+                    </span>
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-[#16a34a]/20 text-[#4ade80] text-[10px] font-extrabold border border-[#16a34a]/30">
+                  ● LIVE
                 </span>
               </div>
-              <div className="text-3xl font-black tracking-tight mb-1">
-                {t.value}
+
+              <div className="space-y-3 mb-5">
+                {[
+                  {
+                    name: "Affiliate Foundations",
+                    buyer: "adaeze@example.com",
+                    amount: "₦7,500",
+                    payout: "+₦6,000",
+                    time: "2 mins ago",
+                  },
+                  {
+                    name: "Traffic Mastery",
+                    buyer: "tunde@example.com",
+                    amount: "₦9,000",
+                    payout: "+₦7,200",
+                    time: "14 mins ago",
+                  },
+                  {
+                    name: "Profit Tracker Sheet",
+                    buyer: "fatima@example.com",
+                    amount: "₦3,900",
+                    payout: "+₦3,120",
+                    time: "38 mins ago",
+                  },
+                ].map((row) => (
+                  <div
+                    key={row.buyer}
+                    className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/5"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-white truncate">
+                        {row.name}
+                      </div>
+                      <div className="text-[10px] text-slate-400 truncate">
+                        {row.buyer} • {row.time}
+                      </div>
+                    </div>
+                    <div className="text-right flex-shrink-0 ml-3">
+                      <div className="text-xs font-extrabold text-[#4ade80]">
+                        {row.payout}
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        Sale {row.amount}
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div className="text-sm font-extrabold mb-1">{t.label}</div>
-              <p className="text-[11px] opacity-80 leading-relaxed">{t.sub}</p>
+
+              <div className="flex items-center justify-between pt-3 border-t border-white/10 text-xs">
+                <span className="text-slate-400 font-semibold">
+                  Next auto-payout: Friday
+                </span>
+                <span className="text-[#ff7a00] font-extrabold">
+                  GTBank •••• 4021
+                </span>
+              </div>
             </div>
-          ))}
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-/* ================= PEAK UI: 3 STEPS TO SIGN IN ================= */
+/* ================= HOW IT WORKS (Structured Cards with Mini UI Previews) ================= */
 function HowItWorks({ onGoSignup }) {
   const STEPS = [
     {
       n: "01",
       title: "Create your free account",
-      body: "Sign up in seconds with email or Google and claim your personal SmartPick handle.",
-      glow: "from-[#3b82f6]/25 to-[#a855f7]/10",
-      accent: "text-[#38bdf8]",
+      body: "Sign up with email or Google and claim your personal SmartPick handle.",
       icon: "fa-user-plus",
+      preview: (
+        <div className="rounded-lg bg-[#f4f6f8] border border-slate-200 p-3">
+          <div className="text-[9px] font-extrabold uppercase text-slate-400 mb-1">
+            YOUR STOREFRONT URL
+          </div>
+          <div className="flex items-center justify-between bg-white border border-slate-200 rounded-md px-2.5 py-2 text-xs">
+            <span className="text-slate-500">smartpick.com/</span>
+            <span className="font-extrabold text-[#0b1c30]">@yourname</span>
+            <span className="px-1.5 py-0.5 rounded bg-[#16a34a]/15 text-[#16a34a] text-[9px] font-extrabold">
+              AVAILABLE
+            </span>
+          </div>
+        </div>
+      ),
     },
     {
       n: "02",
       title: "Pick & publish products",
-      body: "Choose courses, templates, or e-books and customize your storefront link.",
-      glow: "from-[#ff7a00]/25 to-[#f59e0b]/10",
-      accent: "text-[#ff7a00]",
+      body: "Choose courses, templates or e-books, and customize your storefront link.",
       icon: "fa-wand-magic-sparkles",
+      preview: (
+        <div className="rounded-lg bg-[#f4f6f8] border border-slate-200 p-3 flex items-center gap-3">
+          <img
+            src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=120&q=80"
+            alt=""
+            className="w-11 h-11 rounded-md object-cover"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-extrabold text-[#0b1c30] truncate">
+              Affiliate Foundations
+            </div>
+            <div className="text-[10px] text-slate-500">₦7,500 • 80% cut</div>
+          </div>
+          <span className="px-2 py-0.5 rounded bg-[#0b1c30] text-white text-[9px] font-extrabold">
+            LIVE
+          </span>
+        </div>
+      ),
     },
     {
       n: "03",
       title: "Share & get paid 80%",
-      body: "Share your link on TikTok, WhatsApp, or your blog. Keep 80% of every sale.",
-      glow: "from-[#16a34a]/25 to-[#4ade80]/10",
-      accent: "text-[#4ade80]",
+      body: "Share your link on TikTok, WhatsApp or your blog. Keep 80% of every sale.",
       icon: "fa-sack-dollar",
+      preview: (
+        <div className="rounded-lg bg-[#0b1c30] text-white p-3 flex items-center justify-between">
+          <div>
+            <div className="text-[9px] uppercase text-slate-400 font-bold">
+              PAYOUT SENT
+            </div>
+            <div className="text-sm font-extrabold text-[#4ade80]">
+              ₦142,500
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-[10px] font-bold text-white">GTBank</div>
+            <div className="text-[9px] text-slate-400">Just now</div>
+          </div>
+        </div>
+      ),
     },
   ];
 
   return (
-    <section className="py-20 bg-[#070b14] text-white relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] bg-[#ff7a00]/10 blur-[130px] rounded-full" />
-      </div>
-
-      <div className="relative max-w-6xl mx-auto px-6">
-        <div className="text-center max-w-2xl mx-auto mb-14">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-bold text-slate-300 mb-4">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#ff7a00]" />
+    <section id="how" className="py-16 md:py-20 bg-[#f4f6f8]">
+      <div className="max-w-[1140px] mx-auto px-6">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#ff7a00]">
             HOW IT WORKS
           </span>
-          <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">
-            Three steps from sign-up to{" "}
-            <span className="bg-gradient-to-r from-[#ff7a00] via-[#fbbf24] to-[#4ade80] bg-clip-text text-transparent">
-              first sale
-            </span>
+          <h2 className="text-2xl md:text-[36px] font-bold tracking-tight text-[#0b1c30] mt-2 leading-tight">
+            Three steps from sign-up to first sale
           </h2>
-          <p className="text-slate-400 text-sm mt-3">
+          <p className="text-slate-600 text-sm md:text-[15px] mt-3 leading-relaxed">
             No coding, no inventory, no monthly fees. Launch your digital store
             in minutes.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {STEPS.map((s, idx) => (
+          {STEPS.map((s) => (
             <div
               key={s.n}
-              className="relative rounded-3xl bg-gradient-to-b from-[#111c32] to-[#0b1324] border border-white/10 p-7 flex flex-col min-h-[270px] overflow-hidden hover:border-white/25 transition group"
+              className="bg-white rounded-xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition flex flex-col"
             >
-              <div
-                className={`pointer-events-none absolute -top-20 -right-20 w-48 h-48 rounded-full bg-gradient-to-br ${s.glow} blur-3xl`}
-              />
-              <div className="flex items-center justify-between mb-6 relative z-10">
-                <span className="w-12 h-12 rounded-2xl bg-white/[0.06] border border-white/10 grid place-items-center text-lg">
-                  <i className={`fa-solid ${s.icon} ${s.accent}`} />
+              <div className="bg-[#0b1c30] px-6 py-4 flex items-center justify-between">
+                <span className="text-[11px] font-extrabold tracking-[0.2em] text-[#ff7a00]">
+                  STEP {s.n}
                 </span>
-                <span className="text-3xl font-black text-white/15">
-                  0{idx + 1}
-                </span>
+                <i className={`fa-solid ${s.icon} text-white/75 text-sm`} />
               </div>
-
-              <h3 className="text-lg font-extrabold mb-2 relative z-10">
-                {s.title}
-              </h3>
-              <p className="text-xs text-slate-400 leading-relaxed flex-1 relative z-10">
-                {s.body}
-              </p>
-
-              <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between relative z-10">
-                <span className="text-[11px] font-bold text-slate-500">
-                  Step {idx + 1} of 3
-                </span>
+              <div className="p-6 flex flex-col flex-1">
+                <h3 className="text-lg font-bold text-[#0b1c30] mb-2">
+                  {s.title}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed mb-5">
+                  {s.body}
+                </p>
+                <div className="mt-auto mb-4">{s.preview}</div>
                 <button
                   onClick={onGoSignup}
-                  className="px-4 py-1.5 rounded-full bg-white/10 hover:bg-[#ff7a00] text-white text-xs font-bold transition inline-flex items-center gap-1.5"
+                  className="self-start text-xs font-extrabold text-[#ff7a00] hover:text-[#e66a00] transition inline-flex items-center gap-1.5"
                 >
-                  Start now{" "}
-                  <i className="fa-solid fa-arrow-right text-[10px]" />
+                  Start this step →{" "}
                 </button>
               </div>
             </div>
@@ -716,88 +953,123 @@ function HowItWorks({ onGoSignup }) {
   );
 }
 
-/* ================= RESOURCES ================= */
-function Resources() {
+/* ================= LIVE STOREFRONT PREVIEW + CHECKLIST ================= */
+function StorefrontPreview({ onGoSignup }) {
   return (
-    <section
-      id="resources"
-      className="bg-white border-y border-slate-100 py-16"
-    >
-      <div className="max-w-6xl mx-auto px-6">
-        <div className="max-w-xl mb-9">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#ff7a00]">
-            Resources
+    <section className="py-16 md:py-20 bg-white border-y border-slate-100">
+      <div className="max-w-[1140px] mx-auto px-6 grid lg:grid-cols-[0.95fr_1.05fr] gap-10 lg:gap-14 items-center">
+        <div>
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#ff7a00]">
+            BUILT FOR NIGERIAN CREATORS
           </span>
-          <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-[#0b1c30] mt-1 mb-2">
-            Read before you buy
+          <h2 className="text-2xl md:text-[36px] font-bold tracking-tight text-[#0b1c30] leading-tight mt-2 mb-4">
+            One link that turns followers into paying customers.
           </h2>
-          <p className="text-slate-500 text-sm">
-            Honest guides and comparisons from the SmartPick team to help you
-            choose wisely.
+          <p className="text-slate-600 text-sm md:text-[15px] leading-relaxed mb-6">
+            Stop juggling DMs, spreadsheets and bank transfers. SmartPick gives
+            you a storefront, real analytics, and a payout ledger built for
+            creators.
           </p>
-        </div>
-        <div className="grid md:grid-cols-[1.15fr_0.85fr] gap-8 items-start">
-          <article className="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm">
-            <img
-              src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=900&q=80"
-              alt="Lead preparation guide"
-              className="w-full aspect-video object-cover"
-              loading="lazy"
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-              }}
-            />
-            <div className="p-6">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#16a34a]">
-                Guide
-              </span>
-              <h3 className="text-xl font-bold tracking-tight text-[#0b1c30] mt-1 mb-2">
-                How to Prep Your Leads in the Spring
-              </h3>
-              <p className="text-sm text-slate-500 mb-4">
-                The exact 7-day checklist we use at SmartPick to warm up cold
-                traffic before launching an affiliate offer — no paid ads
-                required.
-              </p>
-              <button className="px-5 py-2.5 rounded-full border border-slate-200 text-[#0b1c30] text-xs font-bold hover:border-[#ff7a00] hover:text-[#ff7a00] transition inline-flex items-center gap-2">
-                Read guide <i className="fa-solid fa-arrow-right" />
-              </button>
-            </div>
-          </article>
-          <div className="flex flex-col gap-3">
+          <ul className="space-y-3 mb-8">
             {[
-              {
-                title: "Best AI tools for affiliate marketers in 2025",
-                img: "https://images.unsplash.com/photo-1500534623283-312aade485b7?w=300&q=80",
-              },
-              {
-                title: "What is a winning offer? A simple framework",
-                img: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=300&q=80",
-              },
-              {
-                title: "Which traffic source should you pick first?",
-                img: "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?w=300&q=80",
-              },
-            ].map((b) => (
-              <a
-                key={b.title}
-                href="#"
-                className="flex gap-3 bg-white border border-slate-100 rounded-xl p-3 items-center hover:border-orange-200 hover:shadow-md transition"
+              "Publish courses, templates and e-books in minutes",
+              "Track orders, leads and payouts from one dashboard",
+              "Keep 80% of every sale — no monthly subscription",
+              "Claim a memorable link like smartpick.com/@yourname",
+            ].map((item) => (
+              <li
+                key={item}
+                className="flex items-start gap-3 text-sm text-[#0b1c30] font-medium"
               >
-                <img
-                  src={b.img}
-                  alt=""
-                  className="w-20 h-16 rounded-lg object-cover flex-shrink-0 bg-slate-100"
-                  loading="lazy"
-                  onError={(e) => {
-                    e.currentTarget.style.visibility = "hidden";
-                  }}
-                />
-                <h4 className="text-sm font-bold text-[#0b1c30] leading-snug">
-                  {b.title}
-                </h4>
-              </a>
+                <i className="fa-solid fa-circle-check text-[#16a34a] mt-0.5" />
+                {item}
+              </li>
             ))}
+          </ul>
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={onGoSignup}
+              className="px-6 py-3 rounded-md bg-[#ff7a00] hover:bg-[#e66a00] text-white text-sm font-extrabold transition shadow-sm inline-flex items-center gap-2"
+            >
+              Create your free store
+              <i className="fa-solid fa-arrow-right text-xs" />
+            </button>
+            <a
+              href="#products"
+              className="px-6 py-3 rounded-md border border-slate-300 text-[#0b1c30] hover:border-[#ff7a00] hover:text-[#ff7a00] text-sm font-bold transition inline-flex items-center"
+            >
+              Browse catalog
+            </a>
+          </div>
+        </div>
+
+        {/* Realistic Browser Storefront Frame */}
+        <div className="rounded-2xl bg-[#0b1c30] p-3 md:p-4 shadow-2xl border border-slate-800">
+          <div className="rounded-xl overflow-hidden bg-[#f4f6f8]">
+            <div className="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+              <div className="ml-3 flex-1 bg-slate-100 rounded-md px-3 py-1 text-[11px] text-slate-500 font-mono truncate">
+                smartpick.com/@adaeze
+              </div>
+              <span className="px-2 py-0.5 rounded bg-[#16a34a]/15 text-[#16a34a] text-[10px] font-extrabold">
+                80% Seller
+              </span>
+            </div>
+
+            <div className="p-4 md:p-5">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-11 h-11 rounded-full bg-[#ff7a00] text-white grid place-items-center font-extrabold text-sm">
+                  AD
+                </div>
+                <div>
+                  <div className="text-sm font-extrabold text-[#0b1c30]">
+                    Adaeze Digital Store
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Digital courses & templates • Lagos, NG
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {FALLBACK_PRODUCTS.slice(0, 2).map((p) => (
+                  <div
+                    key={p.id}
+                    className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm"
+                  >
+                    <img
+                      src={p.image_url}
+                      alt={p.title}
+                      className="w-full h-24 object-cover"
+                    />
+                    <div className="p-2.5">
+                      <div className="text-xs font-extrabold text-[#0b1c30] truncate">
+                        {p.title}
+                      </div>
+                      <div className="flex items-center justify-between mt-1.5">
+                        <span className="text-xs font-extrabold text-[#16a34a]">
+                          {money(p.price)}
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-400">
+                          ★ {p.rating}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-3 bg-white rounded-lg border border-slate-200 p-3 flex items-center justify-between text-xs">
+                <span className="font-bold text-[#0b1c30]">
+                  Today&apos;s store sales
+                </span>
+                <span className="font-extrabold text-[#16a34a]">
+                  ₦16,500 (3 orders)
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -805,11 +1077,12 @@ function Resources() {
   );
 }
 
-/* ================= PRODUCT SHOWCASE (Real Supabase catalog + fallback) ================= */
+/* ================= INTERACTIVE CATALOG (Supabase + Rich Fallback) ================= */
 function ProductStrip({ onGoSignup }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [broken, setBroken] = useState({});
+  const [activeCategory, setActiveCategory] = useState("all");
 
   useEffect(() => {
     let alive = true;
@@ -838,24 +1111,70 @@ function ProductStrip({ onGoSignup }) {
     };
   }, []);
 
+  const enriched = useMemo(() => {
+    return products.map((p, idx) => {
+      const fallbackMatch = FALLBACK_PRODUCTS.find(
+        (f) => f.title.toLowerCase() === (p.title || "").toLowerCase()
+      );
+      return {
+        ...p,
+        rating: p.rating || fallbackMatch?.rating || (4.7 + (idx % 3) * 0.1).toFixed(1),
+        sold: p.sold || fallbackMatch?.sold || 120 + idx * 37,
+        tag: p.tag || fallbackMatch?.tag || (p.category || "Digital").toUpperCase(),
+      };
+    });
+  }, [products]);
+
+  const filtered =
+    activeCategory === "all"
+      ? enriched
+      : enriched.filter(
+          (p) => (p.category || "").toLowerCase() === activeCategory
+        );
+
   return (
-    <section id="products" className="py-16 bg-[#fbfaf8]">
-      <div className="max-w-6xl mx-auto px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-9">
+    <section id="products" className="py-16 md:py-20 bg-[#f4f6f8]">
+      <div className="max-w-[1140px] mx-auto px-6">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
           <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-[#ff7a00]">
-              SmartPick Catalog
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#ff7a00]">
+              SMARTPICK CATALOG
             </span>
-            <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-[#0b1c30] mt-1">
+            <h2 className="text-2xl md:text-[36px] font-bold tracking-tight text-[#0b1c30] mt-2 leading-tight">
               Products you can sell today
             </h2>
+            <p className="text-slate-600 text-sm mt-2">
+              Add any of these to your storefront in one click and keep 80% of
+              every sale.
+            </p>
           </div>
           <button
             onClick={onGoSignup}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0b1c30] text-white font-bold text-xs hover:bg-[#ff7a00] transition"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#0b1c30] text-white font-bold text-xs hover:bg-[#ff7a00] transition"
           >
-            Start selling <i className="fa-solid fa-arrow-right" />
+            Start selling <i className="fa-solid fa-arrow-right text-[10px]" />
           </button>
+        </div>
+
+        {/* Category Filter Tabs */}
+        <div className="flex flex-wrap gap-2 mb-8">
+          {CATEGORY_TABS.map((tab) => {
+            const active = activeCategory === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveCategory(tab.key)}
+                className={`px-4 py-2 rounded-md text-xs font-bold transition border ${
+                  active
+                    ? "bg-[#0b1c30] text-white border-[#0b1c30]"
+                    : "bg-white text-slate-600 border-slate-200 hover:border-[#ff7a00] hover:text-[#ff7a00]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {loading ? (
@@ -863,63 +1182,93 @@ function ProductStrip({ onGoSignup }) {
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
-                className="bg-white border border-slate-100 rounded-2xl overflow-hidden"
+                className="bg-white border border-slate-200 rounded-xl overflow-hidden"
               >
-                <div className="w-full aspect-[4/3] bg-slate-100 animate-pulse" />
+                <div className="w-full aspect-[4/3] bg-slate-200/60 animate-pulse" />
                 <div className="p-4 space-y-2">
-                  <div className="h-3 w-16 bg-slate-100 rounded animate-pulse" />
-                  <div className="h-4 w-3/4 bg-slate-100 rounded animate-pulse" />
-                  <div className="h-8 w-full bg-slate-100 rounded-xl animate-pulse mt-3" />
+                  <div className="h-3 w-16 bg-slate-200/70 rounded animate-pulse" />
+                  <div className="h-4 w-3/4 bg-slate-200/70 rounded animate-pulse" />
+                  <div className="h-8 w-full bg-slate-200/70 rounded-md animate-pulse mt-3" />
                 </div>
               </div>
             ))}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {products.map((p) => (
-              <div
-                key={p.id}
-                className="bg-white border border-slate-100 rounded-2xl overflow-hidden hover:-translate-y-1 hover:shadow-lg transition flex flex-col"
-              >
-                {p.image_url && !broken[p.id] ? (
-                  <img
-                    src={p.image_url}
-                    alt={p.title}
-                    className="w-full aspect-[4/3] object-cover bg-slate-100"
-                    loading="lazy"
-                    onError={() =>
-                      setBroken((b) => ({ ...b, [p.id]: true }))
-                    }
-                  />
-                ) : (
-                  <div className="w-full aspect-[4/3] bg-gradient-to-br from-[#0b1c30] to-[#16a34a] text-white grid place-items-center">
-                    <i className="fa-solid fa-box text-3xl opacity-60" />
-                  </div>
-                )}
-                <div className="p-4 flex flex-col flex-1">
-                  <span className="text-[10px] font-extrabold uppercase text-[#ff7a00]">
-                    {p.category || "Product"}
-                  </span>
-                  <h4 className="text-sm font-extrabold text-[#0b1c30] mt-0.5 mb-1">
-                    {p.title}
-                  </h4>
-                  <p className="text-xs text-slate-500 flex-1 line-clamp-2">
-                    {p.description || "Digital product ready to sell."}
-                  </p>
-                  <div className="flex items-center justify-between mt-3">
-                    <span className="text-xs font-extrabold text-[#16a34a]">
-                      {money(p.price)}
+            {filtered.map((p) => {
+              const sellerCut = Math.round(Number(p.price || 0) * 0.8);
+              return (
+                <div
+                  key={p.id}
+                  className="bg-white border border-slate-200 rounded-xl overflow-hidden hover:-translate-y-1 hover:shadow-lg transition flex flex-col"
+                >
+                  <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                    {p.image_url && !broken[p.id] ? (
+                      <img
+                        src={p.image_url}
+                        alt={p.title}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                        onError={() =>
+                          setBroken((b) => ({ ...b, [p.id]: true }))
+                        }
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-[#0b1c30] to-[#16a34a] text-white grid place-items-center">
+                        <i className="fa-solid fa-box text-3xl opacity-60" />
+                      </div>
+                    )}
+                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#0b1c30]/85 text-white text-[10px] font-extrabold backdrop-blur">
+                      {p.tag}
                     </span>
+                  </div>
+
+                  <div className="p-4 flex flex-col flex-1">
+                    <div className="flex items-center justify-between text-[11px] text-slate-400 font-semibold mb-1">
+                      <span className="uppercase tracking-wider text-[#ff7a00] font-extrabold">
+                        {p.category || "Digital"}
+                      </span>
+                      <span>
+                        ★ {p.rating} · {p.sold} sold
+                      </span>
+                    </div>
+
+                    <h4 className="text-sm font-extrabold text-[#0b1c30] mb-1">
+                      {p.title}
+                    </h4>
+                    <p className="text-xs text-slate-500 flex-1 line-clamp-2 mb-3">
+                      {p.description || "Digital product ready to sell."}
+                    </p>
+
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between mb-3">
+                      <div>
+                        <div className="text-[10px] text-slate-400 font-bold uppercase">
+                          Price
+                        </div>
+                        <div className="text-sm font-extrabold text-[#0b1c30]">
+                          {money(p.price)}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[10px] text-slate-400 font-bold uppercase">
+                          You earn
+                        </div>
+                        <div className="text-sm font-extrabold text-[#16a34a]">
+                          {money(sellerCut)}
+                        </div>
+                      </div>
+                    </div>
+
                     <button
                       onClick={onGoSignup}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 text-[#0b1c30] text-[11px] font-bold hover:border-[#ff7a00] hover:text-[#ff7a00] transition"
+                      className="w-full py-2.5 rounded-md bg-[#0b1c30] hover:bg-[#ff7a00] text-white text-xs font-extrabold transition"
                     >
-                      Sell this →
+                      Sell this product →
                     </button>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -927,7 +1276,184 @@ function ProductStrip({ onGoSignup }) {
   );
 }
 
-/* ================= CLEAN PREMIUM FOOTER ================= */
+/* ================= EDITORIAL RESOURCES ================= */
+function Resources() {
+  const GUIDES = [
+    {
+      title: "How to Prep Your Leads in the Spring",
+      tag: "GUIDE",
+      read: "6 min read",
+      author: "SmartPick Team",
+      desc: "The exact 7-day checklist we use at SmartPick to warm up cold traffic before launching an affiliate offer — no paid ads required.",
+      img: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=900&q=80",
+    },
+    {
+      title: "Best AI tools for affiliate marketers in 2025",
+      tag: "TOOLS",
+      read: "4 min read",
+      author: "Content Desk",
+      img: "https://images.unsplash.com/photo-1500534623283-312aade485b7?w=300&q=80",
+    },
+    {
+      title: "What is a winning offer? A simple framework",
+      tag: "STRATEGY",
+      read: "5 min read",
+      author: "Growth Desk",
+      img: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=300&q=80",
+    },
+    {
+      title: "Which traffic source should you pick first?",
+      tag: "TRAFFIC",
+      read: "5 min read",
+      author: "SmartPick Team",
+      img: "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?w=300&q=80",
+    },
+  ];
+
+  return (
+    <section id="resources" className="py-16 md:py-20 bg-white border-t border-slate-100">
+      <div className="max-w-[1140px] mx-auto px-6">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-9">
+          <div className="max-w-xl">
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#ff7a00]">
+              RESOURCES
+            </span>
+            <h2 className="text-2xl md:text-[36px] font-bold tracking-tight text-[#0b1c30] mt-2 leading-tight">
+              Read before you buy
+            </h2>
+            <p className="text-slate-600 text-sm md:text-[15px] mt-2">
+              Honest guides and comparisons from the SmartPick team to help you
+              choose wisely.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-6 items-start">
+          <article className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition">
+            <div className="aspect-video bg-slate-100 overflow-hidden">
+              <img
+                src={GUIDES[0].img}
+                alt={GUIDES[0].title}
+                className="w-full h-full object-cover"
+                loading="lazy"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            </div>
+            <div className="p-6">
+              <div className="flex items-center gap-3 text-[10px] font-extrabold uppercase tracking-wider text-[#16a34a] mb-2">
+                <span>{GUIDES[0].tag}</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-slate-400">{GUIDES[0].read}</span>
+              </div>
+              <h3 className="text-xl font-bold text-[#0b1c30] mb-2">
+                {GUIDES[0].title}
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed mb-5">
+                {GUIDES[0].desc}
+              </p>
+              <button className="px-5 py-2.5 rounded-md border border-[#0b1c30]/20 text-[#0b1c30] text-xs font-bold hover:border-[#ff7a00] hover:text-[#ff7a00] transition inline-flex items-center gap-2">
+                Read guide <i className="fa-solid fa-arrow-right" />
+              </button>
+            </div>
+          </article>
+
+          <div className="flex flex-col gap-3.5">
+            {GUIDES.slice(1).map((b) => (
+              <a
+                key={b.title}
+                href="#"
+                className="flex gap-4 bg-white border border-slate-200 rounded-xl p-3.5 items-center hover:border-[#ff7a00]/50 hover:shadow-md transition"
+              >
+                <img
+                  src={b.img}
+                  alt=""
+                  className="w-24 h-20 rounded-lg object-cover flex-shrink-0 bg-slate-100"
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.style.visibility = "hidden";
+                  }}
+                />
+                <div className="min-w-0">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#ff7a00] mb-1">
+                    {b.tag} · {b.read}
+                  </div>
+                  <h4 className="text-sm font-bold text-[#0b1c30] leading-snug mb-1">
+                    {b.title}
+                  </h4>
+                  <div className="text-[11px] text-slate-400">
+                    By {b.author}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ================= FIRST-BANK STYLE FAQ ACCORDION ================= */
+function FAQ() {
+  const [open, setOpen] = useState(0);
+
+  return (
+    <section className="py-16 md:py-20 bg-white border-t border-slate-100">
+      <div className="max-w-[1140px] mx-auto px-6">
+        <div className="text-center max-w-xl mx-auto mb-10">
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#ff7a00]">
+            FAQ
+          </span>
+          <h2 className="text-2xl md:text-[36px] font-bold tracking-tight text-[#0b1c30] mt-2 leading-tight">
+            Questions before you start?
+          </h2>
+          <p className="text-slate-600 text-sm md:text-[15px] mt-2">
+            Everything you need to know about selling on SmartPick.
+          </p>
+        </div>
+
+        <div className="max-w-3xl mx-auto space-y-3">
+          {FAQ_ITEMS.map((item, i) => {
+            const isOpen = open === i;
+            return (
+              <div
+                key={item.q}
+                className="rounded-lg overflow-hidden border border-slate-200 bg-white"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpen(isOpen ? -1 : i)}
+                  aria-expanded={isOpen}
+                  className={`w-full flex items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold transition ${
+                    isOpen
+                      ? "bg-[#ff7a00] text-white"
+                      : "bg-white text-[#0b1c30] hover:bg-orange-50"
+                  }`}
+                >
+                  <span>{item.q}</span>
+                  <i
+                    className={`fa-solid fa-chevron-down text-xs transition-transform duration-200 ${
+                      isOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="px-5 py-4 bg-[#f4f6f8] text-sm text-slate-600 leading-relaxed border-t border-slate-200">
+                    {item.a}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ================= FOOTER ================= */
 function Footer({ onGoSignup, fireToast }) {
   const [handle, setHandle] = useState("");
   const [error, setError] = useState("");
@@ -940,7 +1466,9 @@ function Footer({ onGoSignup, fireToast }) {
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, "");
     if (clean.length < 3) {
-      setError("Handle must be at least 3 characters (letters, numbers, _ or -)");
+      setError(
+        "Handle must be at least 3 characters (letters, numbers, _ or -)"
+      );
       return;
     }
     setError("");
@@ -950,62 +1478,63 @@ function Footer({ onGoSignup, fireToast }) {
       /* ignore */
     }
     fireToast?.(`@${clean} reserved — create your account to claim it`);
-    onGoSignup();
+    onGoSignup(clean);
   }
 
   return (
     <footer className="bg-[#0a0a0a] text-slate-400 border-t border-white/10">
-      {/* Creator handle claim CTA */}
-      <div className="max-w-4xl mx-auto px-6 pt-20 pb-16 text-center">
-        <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.12] mb-4">
-          Your creative career on the
-          <br />
-          internet starts here.
-        </h2>
-        <p className="text-slate-400 text-sm max-w-md mx-auto mb-8">
-          Claim your free storefront link and start earning 80% on every
-          product you share.
-        </p>
+      <div className="relative overflow-hidden">
+        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[260px] rounded-full bg-[#ff7a00]/15 blur-[120px]" />
+        <div className="relative max-w-4xl mx-auto px-6 pt-20 pb-16 text-center">
+          <h2 className="text-3xl sm:text-[44px] font-bold tracking-tight text-white leading-[1.12] mb-4">
+            Your creative career on the
+            <br />
+            internet starts here.
+          </h2>
+          <p className="text-slate-400 text-sm max-w-md mx-auto mb-8 leading-relaxed">
+            Claim your free storefront link and start earning 80% on every
+            product you share.
+          </p>
 
-        <form
-          onSubmit={claimHandle}
-          noValidate
-          className="max-w-md mx-auto flex items-center justify-center gap-2"
-        >
-          <div className="flex-1 bg-white rounded-xl h-12 px-4 flex items-center text-[#0b1c30]">
-            <span className="text-slate-500 text-sm font-medium select-none mr-1">
-              smartpick.com/
-            </span>
-            <input
-              type="text"
-              value={handle}
-              onChange={(e) => {
-                setHandle(e.target.value);
-                if (error) setError("");
-              }}
-              placeholder="@username"
-              aria-label="Storefront handle"
-              className="flex-1 bg-transparent text-sm font-semibold text-[#0b1c30] placeholder:text-slate-400 focus:outline-none min-w-0"
-            />
-          </div>
-          <button
-            type="submit"
-            aria-label="Claim handle"
-            className="w-12 h-12 rounded-xl p-[2px] bg-gradient-to-br from-[#38bdf8] via-[#a855f7] to-[#facc15] hover:scale-105 transition shadow-lg flex-shrink-0"
+          <form
+            onSubmit={claimHandle}
+            noValidate
+            className="max-w-md mx-auto flex items-center justify-center gap-2"
           >
-            <span className="w-full h-full rounded-[10px] bg-[#0a0a0a] text-white grid place-items-center text-lg font-bold">
-              →
-            </span>
-          </button>
-        </form>
-        {error && (
-          <p className="text-rose-400 text-xs font-semibold mt-3">{error}</p>
-        )}
+            <div className="flex-1 bg-white rounded-md h-12 px-4 flex items-center text-[#0b1c30]">
+              <span className="text-slate-500 text-sm font-medium select-none mr-1">
+                smartpick.com/
+              </span>
+              <input
+                type="text"
+                value={handle}
+                onChange={(e) => {
+                  setHandle(e.target.value);
+                  if (error) setError("");
+                }}
+                placeholder="@username"
+                aria-label="Storefront handle"
+                className="flex-1 bg-transparent text-sm font-semibold text-[#0b1c30] placeholder:text-slate-400 focus:outline-none min-w-0"
+              />
+            </div>
+            <button
+              type="submit"
+              aria-label="Claim handle"
+              className="w-12 h-12 rounded-md p-[2px] bg-gradient-to-br from-[#38bdf8] via-[#a855f7] to-[#facc15] hover:scale-105 transition shadow-lg flex-shrink-0"
+            >
+              <span className="w-full h-full rounded-[4px] bg-[#0a0a0a] text-white grid place-items-center text-lg font-bold">
+                →
+              </span>
+            </button>
+          </form>
+          {error && (
+            <p className="text-rose-400 text-xs font-semibold mt-3">{error}</p>
+          )}
+        </div>
       </div>
 
-      {/* Structured Links */}
       <div className="border-t border-white/10">
-        <div className="max-w-6xl mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-5 gap-8 text-xs">
+        <div className="max-w-[1140px] mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-5 gap-8 text-xs">
           <div className="col-span-2 sm:col-span-1">
             <Brand dark />
             <p className="text-xs leading-relaxed text-slate-400 mt-3 max-w-[220px]">
@@ -1021,6 +1550,9 @@ function Footer({ onGoSignup, fireToast }) {
             </a>
             <a href="#fan" className="block mb-2.5 hover:text-white transition">
               Features
+            </a>
+            <a href="#how" className="block mb-2.5 hover:text-white transition">
+              How It Works
             </a>
             <a
               href="#resources"
@@ -1038,16 +1570,28 @@ function Footer({ onGoSignup, fireToast }) {
 
           <div>
             <h4 className="text-white font-extrabold text-sm mb-4">Courses</h4>
-            <a href="#products" className="block mb-2.5 hover:text-white transition">
+            <a
+              href="#products"
+              className="block mb-2.5 hover:text-white transition"
+            >
               Affiliate Foundations
             </a>
-            <a href="#products" className="block mb-2.5 hover:text-white transition">
+            <a
+              href="#products"
+              className="block mb-2.5 hover:text-white transition"
+            >
               Traffic Mastery
             </a>
-            <a href="#products" className="block mb-2.5 hover:text-white transition">
+            <a
+              href="#products"
+              className="block mb-2.5 hover:text-white transition"
+            >
               Analytics & Scaling
             </a>
-            <a href="#products" className="block mb-2.5 hover:text-white transition">
+            <a
+              href="#products"
+              className="block mb-2.5 hover:text-white transition"
+            >
               Email & Leads
             </a>
           </div>
@@ -1057,38 +1601,58 @@ function Footer({ onGoSignup, fireToast }) {
             <a href="#fan" className="block mb-2.5 hover:text-white transition">
               About Us
             </a>
-            <a href="#resources" className="block mb-2.5 hover:text-white transition">
+            <a
+              href="#resources"
+              className="block mb-2.5 hover:text-white transition"
+            >
               Content Guidelines
             </a>
             <a href="#fan" className="block mb-2.5 hover:text-white transition">
               Brand Assets
             </a>
-            <a href="#resources" className="block mb-2.5 hover:text-white transition">
+            <a
+              href="#resources"
+              className="block mb-2.5 hover:text-white transition"
+            >
               Blog
             </a>
           </div>
 
           <div>
             <h4 className="text-white font-extrabold text-sm mb-4">Support</h4>
-            <a href="mailto:support@smartpick.app" className="block mb-2.5 hover:text-white transition">
+            <a
+              href="mailto:support@smartpick.app"
+              className="block mb-2.5 hover:text-white transition"
+            >
               Help & Support
             </a>
-            <a href="mailto:support@smartpick.app" className="block mb-2.5 hover:text-white transition">
+            <a
+              href="mailto:support@smartpick.app"
+              className="block mb-2.5 hover:text-white transition"
+            >
               FAQs
             </a>
-            <a href="mailto:legal@smartpick.app" className="block mb-2.5 hover:text-white transition">
+            <a
+              href="mailto:legal@smartpick.app"
+              className="block mb-2.5 hover:text-white transition"
+            >
               Terms
             </a>
-            <a href="mailto:legal@smartpick.app" className="block mb-2.5 hover:text-white transition">
+            <a
+              href="mailto:legal@smartpick.app"
+              className="block mb-2.5 hover:text-white transition"
+            >
               Privacy
             </a>
           </div>
         </div>
 
         <div className="border-t border-white/10">
-          <div className="max-w-6xl mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
-            <span>© {new Date().getFullYear()} SmartPick. All rights reserved.</span>
-            <span className="text-slate-400">
+          <div className="max-w-[1140px] mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
+            <span>
+              © {new Date().getFullYear()} SmartPick. All rights reserved.
+            </span>
+            <span className="text-slate-400 text-center">
               Affiliate disclosure: SmartPick may earn a commission when you buy
               through our links, at no extra cost to you.
             </span>
@@ -1106,7 +1670,7 @@ function Toast({ message }) {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#0b1c30] border border-white/15 text-white px-5 py-3 rounded-full text-sm font-semibold shadow-2xl z-[200] transition-all duration-300 flex items-center gap-2 ${
+      className={`fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#0b1c30] border border-white/15 text-white px-5 py-3 rounded-md text-sm font-semibold shadow-2xl z-[200] transition-all duration-300 flex items-center gap-2 ${
         message
           ? "translate-y-0 opacity-100"
           : "translate-y-32 opacity-0 pointer-events-none"
@@ -1124,9 +1688,8 @@ export default function App() {
   const [toast, setToast] = useState("");
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState(null);
-  const [activeSection, setActiveSection] = useState("top");
+  const [activeSection, setActiveSection] = useState("hero");
 
-  // Handoff values captured from Hero / Footer
   const [leadEmail, setLeadEmail] = useState(() => {
     try {
       return localStorage.getItem("sp_lead_email") || "";
@@ -1147,7 +1710,6 @@ export default function App() {
     setTimeout(() => setToast(""), 2400);
   }, []);
 
-  /* ---------- SUPABASE AUTH SESSION ---------- */
   useEffect(() => {
     let alive = true;
 
@@ -1212,13 +1774,10 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  /* Track section in view for nav aria-current */
   useEffect(() => {
     if (view !== "home") return;
-    const ids = ["top", "fan", "resources", "products"];
-    const els = ids
-      .map((id) => document.getElementById(id))
-      .filter(Boolean);
+    const ids = ["hero", "fan", "how", "resources", "products"];
+    const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
     if (!els.length) return;
     const obs = new IntersectionObserver(
       (entries) => {
@@ -1226,7 +1785,7 @@ export default function App() {
           if (entry.isIntersecting) setActiveSection(entry.target.id);
         });
       },
-      { rootMargin: "-40% 0px -50% 0px" }
+      { rootMargin: "-35% 0px -55% 0px" }
     );
     els.forEach((el) => obs.observe(el));
     return () => obs.disconnect();
@@ -1262,7 +1821,10 @@ export default function App() {
     }
   };
 
-  /* ================= FULL-PAGE LOGIN / SIGNUP VIEW ================= */
+  const scrollToProducts = () => {
+    document.getElementById("products")?.scrollIntoView({ behavior: "smooth" });
+  };
+
   if (view === "login" || view === "signup") {
     return (
       <>
@@ -1278,7 +1840,6 @@ export default function App() {
     );
   }
 
-  /* ================= FULL-PAGE DASHBOARD VIEW ================= */
   if (view === "dashboard") {
     if (!user) {
       return (
@@ -1306,16 +1867,17 @@ export default function App() {
     );
   }
 
-  /* ================= HOME VIEW ================= */
   return (
     <div
       id="top"
-      className="min-h-screen bg-[#fbfaf8] font-sans text-slate-800 antialiased"
+      className="min-h-screen bg-[#f4f6f8] font-sans text-slate-800 antialiased"
+      style={{ fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif" }}
     >
-      {/* Skip to content for accessibility */}
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');`}</style>
+
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[300] focus:px-4 focus:py-2 focus:bg-[#ff7a00] focus:text-white focus:rounded-lg focus:text-xs focus:font-bold"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[300] focus:px-4 focus:py-2 focus:bg-[#ff7a00] focus:text-white focus:rounded-md focus:text-xs focus:font-bold"
       >
         Skip to content
       </a>
@@ -1343,17 +1905,22 @@ export default function App() {
       />
 
       <main id="main-content">
-        <HeroSection
+        <HeroSlider onGoSignup={goSignup} onGoLogin={goLogin} />
+        <EmailOverlapCard
           onGoSignup={goSignup}
           onLeadCaptured={(email) => {
             setLeadEmail(email);
             fireToast(`Saved ${email} — let's finish signup`);
           }}
+          onGoProducts={scrollToProducts}
         />
-        <BentoStats />
+        <StatsCounters />
+        <FeatureBand />
         <HowItWorks onGoSignup={goSignup} />
-        <Resources />
+        <StorefrontPreview onGoSignup={goSignup} />
         <ProductStrip onGoSignup={goSignup} />
+        <Resources />
+        <FAQ />
       </main>
 
       <Footer
