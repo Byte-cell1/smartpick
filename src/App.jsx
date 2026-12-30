@@ -235,7 +235,7 @@ function Header({
       <div className="max-w-[1140px] mx-auto px-4 sm:px-6 h-16 flex items-center gap-6">
         <Brand />
 
-        <nav className="hidden md:flex items-center gap-1.5 ml-4">
+        <nav className="hidden lg:flex items-center gap-1.5 ml-4">
           <NavLink
             href="#top"
             active={activeSection === "hero" || activeSection === "top"}
@@ -301,8 +301,8 @@ function Header({
             onClick={onToggleMenu}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
-            className={`md:hidden w-10 h-10 rounded-xl grid place-items-center bg-[#1a1a12] text-[#e6c65a] border-2 border-[#6b5a1e] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(0,0,0,0.35)] hover:bg-[#22221a] active:scale-90 transition-all duration-300 ${
-              menuOpen ? "border-[#ff7a00] text-[#ff7a00]" : ""
+            className={`lg:hidden w-10 h-10 rounded-xl grid place-items-center border-0 outline-none focus-visible:bg-orange-50 active:scale-90 transition [-webkit-tap-highlight-color:transparent] ${
+              menuOpen ? "text-[#ff7a00]" : "text-[#0b1c30]"
             }`}
           >
             <HamburgerIcon open={menuOpen} />
@@ -328,15 +328,15 @@ function MobileDrawer({
     <>
       <div
         onClick={onClose}
-        className={`fixed inset-0 top-16 bg-black/50 backdrop-blur-sm z-40 md:hidden transition-opacity duration-300 ${
+        className={`fixed inset-0 top-16 bg-black/50 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300 ${
           open ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
       />
       <nav
-        className={`fixed top-16 left-0 right-0 bg-[#0a0a0a] text-white border-b border-white/10 z-50 md:hidden shadow-2xl p-4 transition-all duration-300 ${
+        className={`fixed top-16 left-0 right-0 bg-[#0a0a0a] text-white border-b border-white/10 z-50 lg:hidden shadow-2xl p-4 transition-all duration-300 ${
           open
             ? "translate-y-0 opacity-100"
-            : "-translate-y-4 opacity-0 pointer-events-none"
+            : "-translate-y-4 opacity-0 invisible pointer-events-none"
         }`}
       >
         <a
@@ -384,41 +384,6 @@ function MobileDrawer({
         >
           <i className="fa-solid fa-chart-line w-4 text-[#ff7a00]" /> Dashboard
         </button>
-
-        <div className="h-px bg-white/10 my-2" />
-
-        {!authReady ? null : user ? (
-          <button
-            onClick={() => {
-              onClose();
-              onLogout();
-            }}
-            className="w-full mt-2 px-4 py-3 rounded-md bg-white/10 text-white font-bold text-sm"
-          >
-            Logout ({user.email})
-          </button>
-        ) : (
-          <>
-            <button
-              onClick={() => {
-                onClose();
-                onGoLogin();
-              }}
-              className="w-full mt-2 px-4 py-3 rounded-md border border-white/30 text-white font-bold text-sm"
-            >
-              Log in
-            </button>
-            <button
-              onClick={() => {
-                onClose();
-                onGoSignup();
-              }}
-              className="w-full mt-2 px-4 py-3 rounded-md bg-[#ff7a00] text-white font-extrabold text-sm shadow-md"
-            >
-              Sign up
-            </button>
-          </>
-        )}
       </nav>
     </>
   );
@@ -426,7 +391,7 @@ function MobileDrawer({
 
 /* ================= HERO SLIDER ================= */
 function HeroSlider({ onGoSignup, onGoLogin }) {
-  const [slide, setSlide] = useState(1);
+  const [slide, setSlide] = useState(0);
 
   useEffect(() => {
     const t = setInterval(
@@ -764,8 +729,7 @@ function FeatureBand() {
                   </div>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-[#16a34a]/20 text-[#4ade80] text-[10px] font-extrabold border border-[#16a34a]/30 inline-flex items-center">
-                  <span className="live-dot inline-block w-2 h-2 rounded-full bg-[#4ade80] mr-1" />
-                  LIVE
+                  Example
                 </span>
               </div>
 
@@ -820,7 +784,7 @@ function FeatureBand() {
 
               <div className="flex items-center justify-between pt-3 border-t border-white/10 text-xs">
                 <span className="text-slate-400 font-semibold">
-                  Next auto-payout: Friday
+                  Payouts on request
                 </span>
                 <span className="text-[#ff7a00] font-extrabold">
                   GTBank •••• 4021
@@ -850,9 +814,6 @@ function HowItWorks({ onGoSignup }) {
           <div className="flex items-center justify-between bg-white border border-slate-200 rounded-md px-2.5 py-2 text-xs">
             <span className="text-slate-500">smartpick.com/</span>
             <span className="font-extrabold text-[#0b1c30]">@yourname</span>
-            <span className="px-1.5 py-0.5 rounded bg-[#16a34a]/15 text-[#16a34a] text-[9px] font-extrabold">
-              AVAILABLE
-            </span>
           </div>
         </div>
       ),
@@ -890,7 +851,7 @@ function HowItWorks({ onGoSignup }) {
         <div className="rounded-lg bg-[#0b1c30] text-white p-3 flex items-center justify-between">
           <div>
             <div className="text-[9px] uppercase text-slate-400 font-bold">
-              PAYOUT SENT
+              EXAMPLE PAYOUT
             </div>
             <div className="text-sm font-extrabold text-[#4ade80]">
               ₦142,500
@@ -1089,7 +1050,7 @@ function StorefrontPreview({ onGoSignup }) {
 
                   <div className="mt-3 bg-white rounded-lg border border-slate-200 p-3 flex items-center justify-between text-xs">
                     <span className="font-bold text-[#0b1c30]">
-                      Today&apos;s store sales
+                      Example store sales
                     </span>
                     <span className="font-extrabold text-[#16a34a]">
                       ₦16,500 (3 orders)
@@ -1107,68 +1068,35 @@ function StorefrontPreview({ onGoSignup }) {
 
 /* ================= RESOURCES (IMAGE LAYOUT WITH DARK NAVY ROOT) ================= */
 function Resources({ onGoSignup }) {
+  const tips = [
+    ["Pick one product", "Choose something your followers already ask you about."],
+    ["Say why you recommend it", "A short, honest voice note or video works well."],
+    ["Share your link", "Post it on your WhatsApp status and in your bio."],
+  ];
   return (
-    <section
-      id="resources"
-      className="min-h-screen bg-[#0b1c30] text-white overflow-hidden relative"
-      style={{
-        backgroundImage:
-          "linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px)",
-        backgroundSize: "56px 56px",
-      }}
-    >
-      <div className="relative max-w-[1200px] mx-auto px-5 sm:px-8 py-10 md:py-16">
-        <div className="relative flex flex-col md:block reveal">
-          {/* LEFT PHOTO */}
-          <div className="relative z-0 w-full md:w-[58%]">
-            <img
-              src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1200&q=80"
-              alt="Team working together"
-              className="w-full h-[320px] sm:h-[420px] md:h-[560px] object-cover rounded-md shadow-2xl"
-            />
-          </div>
-
-          {/* BLUE BLOB */}
-          <div
-            className="relative z-10 -mt-16 mx-2 md:mx-0 md:mt-0 md:absolute md:top-1/2 md:-translate-y-1/2 md:right-0 md:w-[62%] bg-gradient-to-br from-[#0ea5e9] via-[#0284c7] to-[#0369a1] px-8 py-14 sm:px-12 md:px-16 md:py-20 shadow-2xl"
-            style={{
-              borderRadius: "58% 42% 55% 45% / 52% 55% 45% 48%",
-            }}
-          >
-            <div className="max-w-[420px] mx-auto md:mx-0 md:ml-10">
-              <div className="flex items-center gap-3 mb-4">
-                <span className="text-[13px] font-semibold tracking-wide">
-                  Startup Business
-                </span>
-                <span className="w-12 h-px bg-white/70" />
-              </div>
-
-              <h1 className="text-[clamp(34px,8vw,56px)] font-extrabold leading-[1.05] tracking-tight mb-5">
-                Empower Your Business.
-              </h1>
-
-              <p className="text-white/85 text-sm md:text-[15px] leading-relaxed mb-8">
-                Magni optio congue eget nibh autel Fugiat quae exercitation
-                placerat facilis suscipit nemo est. Portal Varius,
-                sollicitudin nesciunt? Semper similique Magni optio congue.
-              </p>
-
-              <button
-                onClick={onGoSignup}
-                className="px-7 py-3 border border-white/80 rounded-sm text-xs font-bold tracking-[0.15em] hover:bg-white hover:text-[#0284c7] transition-all duration-300 active:scale-95"
-              >
-                GET STARTED
-              </button>
-            </div>
-
-            {/* PLAY BUTTON */}
-            <button
-              aria-label="Play video"
-              className="absolute -bottom-4 right-10 md:right-16 w-16 h-16 md:w-20 md:h-20 rounded-full bg-[#0ea5e9] border-[6px] border-[#0b1c30]/40 grid place-items-center shadow-[0_16px_40px_rgba(14,165,233,0.45)] hover:scale-110 active:scale-95 transition-transform duration-300"
-            >
-              <span className="ml-1 border-y-[9px] border-y-transparent border-l-[14px] border-l-white" />
-            </button>
-          </div>
+    <section id="resources" className="bg-[#0b1c30] text-white py-16 md:py-24">
+      <div className="max-w-[1140px] mx-auto px-6 grid md:grid-cols-2 gap-10 items-center">
+        <img
+          src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1200&q=80"
+          alt="People working together on laptops"
+          className="w-full h-64 md:h-[440px] object-cover rounded-xl"
+        />
+        <div>
+          <h2 className="text-3xl md:text-4xl font-bold mb-6">Your first week on SmartPick</h2>
+          <ol className="space-y-5 mb-8">
+            {tips.map(([title, text], i) => (
+              <li key={title} className="flex gap-4">
+                <span className="text-[#ff7a00] font-bold">{i + 1}</span>
+                <div>
+                  <h3 className="font-bold">{title}</h3>
+                  <p className="text-sm text-slate-300">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <button onClick={onGoSignup} className="px-6 py-3 rounded-md bg-[#ff7a00] font-bold text-sm">
+            Create your store
+          </button>
         </div>
       </div>
     </section>
@@ -1177,53 +1105,64 @@ function Resources({ onGoSignup }) {
 
 /* ================= FAQ ACCORDION ================= */
 function FAQ() {
-  const [open, setOpen] = useState(0);
+  const [open, setOpen] = useState(-1);
 
   return (
-    <section className="py-16 md:py-20 bg-white border-t border-slate-100 reveal">
-      <div className="max-w-[1140px] mx-auto px-6">
-        <div className="text-center max-w-xl mx-auto mb-10">
-          <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#ff7a00]">
-            FAQ
-          </span>
-          <h2 className="text-2xl md:text-[36px] font-bold tracking-tight text-[#0b1c30] mt-2 leading-tight">
-            Questions before you start?
+    <section id="faq" className="bg-white py-14 md:py-24">
+      <div className="max-w-[1140px] mx-auto px-4 sm:px-6 grid lg:grid-cols-[1fr_2.6fr] gap-8 lg:gap-12 items-start">
+        <div>
+          <h2 className="text-5xl md:text-7xl font-medium tracking-tight text-[#434a54]">
+            FAQs
           </h2>
-          <p className="text-slate-600 text-sm md:text-[15px] mt-2">
-            Everything you need to know about selling on SmartPick.
-          </p>
+          <style>{`.sp-arrow{animation:sp-nudge 1.6s ease-in-out infinite}@keyframes sp-nudge{50%{translate:8px -8px}}@media (prefers-reduced-motion:reduce){.sp-arrow{animation:none}}`}</style>
+          <div aria-hidden="true" className="hidden lg:block mt-12 ml-6">
+            <svg viewBox="0 0 270 340" className="sp-arrow w-full max-w-[240px]" fill="#00a3ff">
+              <path
+                d="M18 325 L8 290 L42 298 L32 260 L72 266 L56 228 L100 234 L82 194 L128 202 L108 160 L156 168 L134 126 L184 134 L162 92 L206 102 L196 62 L232 38"
+                fill="none"
+                stroke="#00a3ff"
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path d="M264 12 L208 18 L230 36 L240 72 Z" />
+            </svg>
+          </div>
         </div>
 
-        <div className="max-w-3xl mx-auto space-y-3">
+        <div className="space-y-3">
           {FAQ_ITEMS.map((item, i) => {
             const isOpen = open === i;
             return (
-              <div
-                key={item.q}
-                className="rounded-lg overflow-hidden border border-slate-200 bg-white"
-              >
+              <div key={item.q} className="rounded-2xl bg-[#ececee]">
                 <button
                   type="button"
                   onClick={() => setOpen(isOpen ? -1 : i)}
                   aria-expanded={isOpen}
-                  className={`w-full flex items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold transition ${
-                    isOpen
-                      ? "bg-[#ff7a00] text-white"
-                      : "bg-white text-[#0b1c30] hover:bg-orange-50"
-                  }`}
+                  className="w-full flex items-center justify-between gap-4 px-5 sm:px-6 py-5 text-left text-base font-semibold text-[#434a54]"
                 >
                   <span>{item.q}</span>
-                  <i
-                    className={`fa-solid fa-chevron-down text-xs transition-transform duration-200 ${
-                      isOpen ? "rotate-180" : ""
+                  <span
+                    aria-hidden="true"
+                    className={`relative w-5 h-5 flex-shrink-0 transition-transform duration-300 ${
+                      isOpen ? "rotate-45" : ""
                     }`}
-                  />
+                  >
+                    <span className="absolute top-1/2 left-0 w-full h-[2px] -translate-y-1/2 bg-current" />
+                    <span className="absolute left-1/2 top-0 h-full w-[2px] -translate-x-1/2 bg-current" />
+                  </span>
                 </button>
-                {isOpen && (
-                  <div className="px-5 py-4 bg-[#f4f6f8] text-sm text-slate-600 leading-relaxed border-t border-slate-200">
-                    {item.a}
+                <div
+                  className={`grid transition-all duration-300 ${
+                    isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 invisible"
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <p className="px-5 sm:px-6 pb-5 text-sm leading-relaxed text-slate-600">
+                      {item.a}
+                    </p>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
@@ -1257,7 +1196,7 @@ function Footer({ onGoSignup, fireToast }) {
     } catch {
       /* ignore */
     }
-    fireToast?.(`@${clean} reserved — create your account to claim it`);
+    fireToast?.(`Sign up to claim @${clean}`);
     onGoSignup(clean);
   }
 
@@ -1425,6 +1364,22 @@ function Footer({ onGoSignup, fireToast }) {
               Privacy
             </a>
           </div>
+        </div>
+
+        <div aria-hidden="true" className="sp-mark max-w-[1140px] mx-auto px-4 sm:px-6 pb-6 select-none">
+          <svg viewBox="0 0 1000 230" className="block w-full h-auto" fill="#2f2f2f">
+            <text
+              x="0"
+              y="170"
+              textLength="1000"
+              lengthAdjust="spacingAndGlyphs"
+              fontSize="225"
+              fontWeight="800"
+              letterSpacing="-6"
+            >
+              smartpick
+            </text>
+          </svg>
         </div>
 
         <div className="border-t border-white/10">
@@ -1657,7 +1612,7 @@ export default function App() {
       className="min-h-screen bg-[#f4f6f8] font-sans text-slate-800 antialiased"
       style={{ fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif" }}
     >
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');`}</style>
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'); html{scroll-behavior:smooth} section[id]{scroll-margin-top:64px}`}</style>
 
       <a
         href="#main-content"
