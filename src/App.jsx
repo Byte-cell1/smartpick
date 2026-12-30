@@ -801,119 +801,56 @@ function FeatureBand() {
 /* ================= HOW IT WORKS ================= */
 function HowItWorks({ onGoSignup }) {
   const STEPS = [
-    {
-      n: "01",
-      title: "Create your free account",
-      body: "Sign up with email or Google and claim your personal SmartPick handle.",
-      icon: "fa-user-plus",
-      preview: (
-        <div className="rounded-lg bg-[#f4f6f8] border border-slate-200 p-3">
-          <div className="text-[9px] font-extrabold uppercase text-slate-400 mb-1">
-            YOUR STOREFRONT URL
-          </div>
-          <div className="flex items-center justify-between bg-white border border-slate-200 rounded-md px-2.5 py-2 text-xs">
-            <span className="text-slate-500">smartpick.com/</span>
-            <span className="font-extrabold text-[#0b1c30]">@yourname</span>
-          </div>
-        </div>
-      ),
-    },
-    {
-      n: "02",
-      title: "Pick & publish products",
-      body: "Choose courses, templates or e-books, and customize your storefront link.",
-      icon: "fa-wand-magic-sparkles",
-      preview: (
-        <div className="rounded-lg bg-[#f4f6f8] border border-slate-200 p-3 flex items-center gap-3">
-          <img
-            src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=120&q=80"
-            alt=""
-            className="w-11 h-11 rounded-md object-cover"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-extrabold text-[#0b1c30] truncate">
-              Affiliate Foundations
-            </div>
-            <div className="text-[10px] text-slate-500">₦7,500 • 80% cut</div>
-          </div>
-          <span className="px-2 py-0.5 rounded bg-[#0b1c30] text-white text-[9px] font-extrabold">
-            LIVE
-          </span>
-        </div>
-      ),
-    },
-    {
-      n: "03",
-      title: "Share & get paid 80%",
-      body: "Share your link on TikTok, WhatsApp or your blog. Keep 80% of every sale.",
-      icon: "fa-sack-dollar",
-      preview: (
-        <div className="rounded-lg bg-[#0b1c30] text-white p-3 flex items-center justify-between">
-          <div>
-            <div className="text-[9px] uppercase text-slate-400 font-bold">
-              EXAMPLE PAYOUT
-            </div>
-            <div className="text-sm font-extrabold text-[#4ade80]">
-              ₦142,500
-            </div>
-          </div>
-          <div className="text-right">
-            <div className="text-[10px] font-bold text-white">GTBank</div>
-            <div className="text-[9px] text-slate-400">Just now</div>
-          </div>
-        </div>
-      ),
-    },
+    ["01", "Create your free account", "Sign up with email or Google and claim your personal SmartPick handle.", "from-[#22c55e] to-[#15803d]", "text-[#15803d]"],
+    ["02", "Pick & publish products", "Choose courses, templates or e-books, and customize your storefront link.", "from-[#ff9d2e] to-[#f25c05]", "text-[#e66a00]"],
+    ["03", "Share & get paid 80%", "Share your link on TikTok, WhatsApp or your blog. Keep 80% of every sale.", "from-[#1d6ff2] to-[#0a2a9c]", "text-[#1248c4]"],
   ];
 
   return (
-    <section id="how" className="py-16 md:py-20 bg-[#f4f6f8]">
-      <div className="max-w-[1140px] mx-auto px-6">
-        <div className="text-center max-w-2xl mx-auto mb-12 reveal">
-          <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#ff7a00]">
-            HOW IT WORKS
-          </span>
-          <h2 className="text-2xl md:text-[36px] font-bold tracking-tight text-[#0b1c30] mt-2 leading-tight">
-            Three steps from sign-up to first sale
-          </h2>
-          <p className="text-slate-600 text-sm md:text-[15px] mt-3 leading-relaxed">
-            No coding, no inventory, no monthly fees. Launch your digital store
-            in minutes.
-          </p>
-        </div>
+    <section id="how" className="py-16 md:py-20 bg-[#f4f6f8] overflow-hidden">
+      <div className="max-w-[900px] mx-auto px-4 sm:px-6">
+        <h2 className="text-2xl md:text-[36px] font-bold text-center text-[#0b1c30] mb-10">
+          Three steps from sign-up to first sale
+        </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {STEPS.map((s, i) => (
-            <div
-              key={s.n}
-              className="reveal"
-              style={{ transitionDelay: `${i * 100}ms` }}
+        <ol>
+          {STEPS.map(([n, title, body, ribbon, color], i) => (
+            <li
+              key={n}
+              className={`grid grid-cols-[84px_1fr] md:grid-cols-[1fr_128px_1fr] items-center gap-x-3 md:gap-x-0 ${i ? "-mt-[27px]" : ""}`}
             >
-              <div className="bg-white rounded-xl overflow-hidden border border-slate-200 shadow-sm lift flex flex-col h-full">
-                <div className="bg-[#0b1c30] px-6 py-4 flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold tracking-[0.2em] text-[#ff7a00]">
-                    STEP {s.n}
-                  </span>
-                  <i className={`fa-solid ${s.icon} text-white/75 text-sm`} />
-                </div>
-                <div className="p-6 flex flex-col flex-1">
-                  <h3 className="text-lg font-bold text-[#0b1c30] mb-2">
-                    {s.title}
-                  </h3>
-                  <p className="text-sm text-slate-600 leading-relaxed mb-5">
-                    {s.body}
-                  </p>
-                  <div className="mt-auto mb-4">{s.preview}</div>
-                  <button
-                    onClick={onGoSignup}
-                    className="self-start text-xs font-extrabold text-[#ff7a00] hover:text-[#e66a00] transition inline-flex items-center gap-1.5"
-                  >
-                    Start this step →{" "}
-                  </button>
+              <div className="col-start-1 row-start-1 md:col-start-2 relative drop-shadow-xl" style={{ zIndex: 3 - i }}>
+                <div
+                  className={`h-[170px] bg-gradient-to-br ${ribbon} text-white flex flex-col items-center justify-center`}
+                  style={{
+                    clipPath: i % 2
+                      ? "polygon(0 16%, 100% 0, 100% 84%, 0 100%)"
+                      : "polygon(0 0, 100% 16%, 100% 100%, 0 84%)",
+                  }}
+                >
+                  <span className="text-sm font-semibold tracking-widest">STEP</span>
+                  <span className="text-4xl md:text-5xl font-extrabold leading-none">{n}</span>
                 </div>
               </div>
-            </div>
+
+              <div
+                className={`col-start-2 row-start-1 bg-white p-4 md:p-6 shadow-lg ${
+                  i % 2
+                    ? "md:col-start-3 rounded-r-2xl text-left"
+                    : "md:col-start-1 rounded-r-2xl md:rounded-r-none md:rounded-l-2xl md:text-right"
+                }`}
+              >
+                <h3 className={`text-base md:text-xl font-extrabold mb-1 ${color}`}>{title}</h3>
+                <p className="text-xs md:text-sm text-slate-600 leading-relaxed">{body}</p>
+              </div>
+            </li>
           ))}
+        </ol>
+
+        <div className="text-center mt-10">
+          <button onClick={onGoSignup} className="px-6 py-3 rounded-md bg-[#ff7a00] text-white font-bold text-sm">
+            Start step 01
+          </button>
         </div>
       </div>
     </section>
