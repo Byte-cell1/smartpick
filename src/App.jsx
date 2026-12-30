@@ -1105,128 +1105,69 @@ function StorefrontPreview({ onGoSignup }) {
   );
 }
 
-/* ================= EDITORIAL RESOURCES ================= */
-function Resources() {
-  const GUIDES = [
-    {
-      title: "How to Prep Your Leads in the Spring",
-      tag: "GUIDE",
-      read: "6 min read",
-      author: "SmartPick Team",
-      desc: "The exact 7-day checklist we use at SmartPick to warm up cold traffic before launching an affiliate offer — no paid ads required.",
-      img: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=900&q=80",
-    },
-    {
-      title: "Best AI tools for affiliate marketers in 2025",
-      tag: "TOOLS",
-      read: "4 min read",
-      author: "Content Desk",
-      img: "https://images.unsplash.com/photo-1500534623283-312aade485b7?w=300&q=80",
-    },
-    {
-      title: "What is a winning offer? A simple framework",
-      tag: "STRATEGY",
-      read: "5 min read",
-      author: "Growth Desk",
-      img: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=300&q=80",
-    },
-    {
-      title: "Which traffic source should you pick first?",
-      tag: "TRAFFIC",
-      read: "5 min read",
-      author: "SmartPick Team",
-      img: "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?w=300&q=80",
-    },
-  ];
-
+/* ================= RESOURCES (IMAGE LAYOUT WITH DARK NAVY ROOT) ================= */
+function Resources({ onGoSignup }) {
   return (
     <section
       id="resources"
-      className="py-16 md:py-20 bg-[#f4f6f8] border-t border-slate-100"
+      className="min-h-screen bg-[#0b1c30] text-white overflow-hidden relative"
+      style={{
+        backgroundImage:
+          "linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px)",
+        backgroundSize: "56px 56px",
+      }}
     >
-      <div className="max-w-[1140px] mx-auto px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-9 reveal">
-          <div className="max-w-xl">
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#ff7a00]">
-              RESOURCES
-            </span>
-            <h2 className="text-2xl md:text-[36px] font-bold tracking-tight text-[#0b1c30] mt-2 leading-tight">
-              Read before you buy
-            </h2>
-            <p className="text-slate-600 text-sm md:text-[15px] mt-2">
-              Honest guides and comparisons from the SmartPick team to help you
-              choose wisely.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-6 items-start">
-          <div className="reveal">
-            <article className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm lift">
-              <div className="aspect-video bg-slate-100 overflow-hidden">
-                <img
-                  src={GUIDES[0].img}
-                  alt={GUIDES[0].title}
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
-              </div>
-              <div className="p-6">
-                <div className="flex items-center gap-3 text-[10px] font-extrabold uppercase tracking-wider text-[#16a34a] mb-2">
-                  <span>{GUIDES[0].tag}</span>
-                  <span className="text-slate-300">•</span>
-                  <span className="text-slate-400">{GUIDES[0].read}</span>
-                </div>
-                <h3 className="text-xl font-bold text-[#0b1c30] mb-2">
-                  {GUIDES[0].title}
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed mb-5">
-                  {GUIDES[0].desc}
-                </p>
-                <button className="px-5 py-2.5 rounded-md border border-[#0b1c30]/20 text-[#0b1c30] text-xs font-bold hover:border-[#ff7a00] hover:text-[#ff7a00] transition inline-flex items-center gap-2">
-                  Read guide <i className="fa-solid fa-arrow-right" />
-                </button>
-              </div>
-            </article>
+      <div className="relative max-w-[1200px] mx-auto px-5 sm:px-8 py-10 md:py-16">
+        <div className="relative flex flex-col md:block reveal">
+          {/* LEFT PHOTO */}
+          <div className="relative z-0 w-full md:w-[58%]">
+            <img
+              src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1200&q=80"
+              alt="Team working together"
+              className="w-full h-[320px] sm:h-[420px] md:h-[560px] object-cover rounded-md shadow-2xl"
+            />
           </div>
 
-          <div className="flex flex-col gap-3.5">
-            {GUIDES.slice(1).map((b, i) => (
-              <div
-                key={b.title}
-                className="reveal"
-                style={{ transitionDelay: `${i * 100}ms` }}
+          {/* BLUE BLOB */}
+          <div
+            className="relative z-10 -mt-16 mx-2 md:mx-0 md:mt-0 md:absolute md:top-1/2 md:-translate-y-1/2 md:right-0 md:w-[62%] bg-gradient-to-br from-[#0ea5e9] via-[#0284c7] to-[#0369a1] px-8 py-14 sm:px-12 md:px-16 md:py-20 shadow-2xl"
+            style={{
+              borderRadius: "58% 42% 55% 45% / 52% 55% 45% 48%",
+            }}
+          >
+            <div className="max-w-[420px] mx-auto md:mx-0 md:ml-10">
+              <div className="flex items-center gap-3 mb-4">
+                <span className="text-[13px] font-semibold tracking-wide">
+                  Startup Business
+                </span>
+                <span className="w-12 h-px bg-white/70" />
+              </div>
+
+              <h1 className="text-[clamp(34px,8vw,56px)] font-extrabold leading-[1.05] tracking-tight mb-5">
+                Empower Your Business.
+              </h1>
+
+              <p className="text-white/85 text-sm md:text-[15px] leading-relaxed mb-8">
+                Magni optio congue eget nibh autel Fugiat quae exercitation
+                placerat facilis suscipit nemo est. Portal Varius,
+                sollicitudin nesciunt? Semper similique Magni optio congue.
+              </p>
+
+              <button
+                onClick={onGoSignup}
+                className="px-7 py-3 border border-white/80 rounded-sm text-xs font-bold tracking-[0.15em] hover:bg-white hover:text-[#0284c7] transition-all duration-300 active:scale-95"
               >
-                <a
-                  href="#resources"
-                  className="flex gap-4 bg-white border border-slate-200 rounded-xl p-3.5 items-center hover:border-[#ff7a00]/50 lift"
-                >
-                  <img
-                    src={b.img}
-                    alt=""
-                    className="w-24 h-20 rounded-lg object-cover flex-shrink-0 bg-slate-100"
-                    loading="lazy"
-                    onError={(e) => {
-                      e.currentTarget.style.visibility = "hidden";
-                    }}
-                  />
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#ff7a00] mb-1">
-                      {b.tag} · {b.read}
-                    </div>
-                    <h4 className="text-sm font-bold text-[#0b1c30] leading-snug mb-1">
-                      {b.title}
-                    </h4>
-                    <div className="text-[11px] text-slate-400">
-                      By {b.author}
-                    </div>
-                  </div>
-                </a>
-              </div>
-            ))}
+                GET STARTED
+              </button>
+            </div>
+
+            {/* PLAY BUTTON */}
+            <button
+              aria-label="Play video"
+              className="absolute -bottom-4 right-10 md:right-16 w-16 h-16 md:w-20 md:h-20 rounded-full bg-[#0ea5e9] border-[6px] border-[#0b1c30]/40 grid place-items-center shadow-[0_16px_40px_rgba(14,165,233,0.45)] hover:scale-110 active:scale-95 transition-transform duration-300"
+            >
+              <span className="ml-1 border-y-[9px] border-y-transparent border-l-[14px] border-l-white" />
+            </button>
           </div>
         </div>
       </div>
@@ -1761,7 +1702,7 @@ export default function App() {
         <FeatureBand />
         <HowItWorks onGoSignup={goSignup} />
         <StorefrontPreview onGoSignup={goSignup} />
-        <Resources />
+        <Resources onGoSignup={goSignup} />
         <FAQ />
       </main>
 
