@@ -5,22 +5,22 @@ import { supabase } from "./supabaseClient";
 
 /* ================= DEMO DATA FOR HOMEPAGE ================= */
 const PRODUCTS = [
-  { id:1, name:"Affiliate Foundations", cat:"course", desc:"Pick your first winning product.", price:7500, tag:"Beginner", img:"https://images.unsplash.com/photo-1552664730-d307ca884978?w=600&q=80" },
-  { id:2, name:"Traffic Mastery", cat:"course", desc:"Blog, TikTok, and WhatsApp funnels.", price:9000, tag:"Intermediate", img:"https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&q=80" },
-  { id:3, name:"Analytics & Scaling", cat:"course", desc:"Double down on what works.", price:12000, tag:"Advanced", img:"https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&q=80" },
-  { id:4, name:"Email & Leads", cat:"course", desc:"Build a list that buys repeatedly.", price:6500, tag:"Beginner", img:"https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&q=80" },
-  { id:5, name:"Affiliate Launch Checklist", cat:"template", desc:"Step-by-step launch checklist.", price:3500, tag:"Template", img:"https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=500&q=80" },
-  { id:6, name:"Content Calendar Template", cat:"template", desc:"30-day content planner.", price:4200, tag:"Template", img:"https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=500&q=80" },
-  { id:7, name:"WhatsApp Sales Scripts", cat:"ebook", desc:"Copy-paste DM scripts that convert.", price:2800, tag:"E-book", img:"https://images.unsplash.com/photo-1556742111-a301076d9d18?w=500&q=80" },
-  { id:8, name:"Profit Tracker Sheet", cat:"template", desc:"Track profit, loss, and cash flow.", price:3900, tag:"Template", img:"https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=500&q=80" }
+  { id: 1, name: "Affiliate Foundations", cat: "course", desc: "Pick your first winning product.", price: 7500, tag: "Beginner", img: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=600&q=80" },
+  { id: 2, name: "Traffic Mastery", cat: "course", desc: "Blog, TikTok, and WhatsApp funnels.", price: 9000, tag: "Intermediate", img: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&q=80" },
+  { id: 3, name: "Analytics & Scaling", cat: "course", desc: "Double down on what works.", price: 12000, tag: "Advanced", img: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&q=80" },
+  { id: 4, name: "Email & Leads", cat: "course", desc: "Build a list that buys repeatedly.", price: 6500, tag: "Beginner", img: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&q=80" },
+  { id: 5, name: "Affiliate Launch Checklist", cat: "template", desc: "Step-by-step launch checklist.", price: 3500, tag: "Template", img: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=500&q=80" },
+  { id: 6, name: "Content Calendar Template", cat: "template", desc: "30-day content planner.", price: 4200, tag: "Template", img: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=500&q=80" },
+  { id: 7, name: "WhatsApp Sales Scripts", cat: "ebook", desc: "Copy-paste DM scripts that convert.", price: 2800, tag: "E-book", img: "https://images.unsplash.com/photo-1556742111-a301076d9d18?w=500&q=80" },
+  { id: 8, name: "Profit Tracker Sheet", cat: "template", desc: "Track profit, loss, and cash flow.", price: 3900, tag: "Template", img: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=500&q=80" },
 ];
 
 const CHIPS = [
-  { key:"all", label:"All", icon:"fa-layer-group" },
-  { key:"course", label:"Courses", icon:"fa-graduation-cap" },
-  { key:"ebook", label:"E-books", icon:"fa-book-open" },
-  { key:"template", label:"Templates", icon:"fa-file-lines" },
-  { key:"service", label:"Services", icon:"fa-handshake" },
+  { key: "all", label: "All", icon: "fa-layer-group" },
+  { key: "course", label: "Courses", icon: "fa-graduation-cap" },
+  { key: "ebook", label: "E-books", icon: "fa-book-open" },
+  { key: "template", label: "Templates", icon: "fa-file-lines" },
+  { key: "service", label: "Services", icon: "fa-handshake" },
 ];
 
 const money = (n) => "₦" + Number(n || 0).toLocaleString();
@@ -28,18 +28,33 @@ const money = (n) => "₦" + Number(n || 0).toLocaleString();
 /* ================= BRAND ================= */
 function Brand({ dark = false }) {
   return (
-    <a href="#top" className={`flex items-center gap-2 font-extrabold text-lg flex-shrink-0 ${dark ? "text-white" : "text-[#0b1c30]"}`}>
-      <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0b1c30] via-[#16a34a] to-[#ff7a00] text-white grid place-items-center text-sm shadow-sm">
+    <a
+      href="#top"
+      className={`flex items-center gap-2.5 font-extrabold text-lg tracking-tight flex-shrink-0 ${
+        dark ? "text-white" : "text-[#0b1c30]"
+      }`}
+    >
+      <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#16a34a] via-[#22c55e] to-[#ff7a00] text-white grid place-items-center text-sm shadow-sm">
         <i className="fa-solid fa-bolt" />
       </span>
-      <span>
-        Smart<span className="text-[#ff7a00]">Pick</span>
+      <span className="text-xl font-black tracking-tight">
+        {dark ? (
+          <>
+            <span className="text-[#4ade80]">Smart</span>
+            <span className="text-white">Pick</span>
+          </>
+        ) : (
+          <>
+            <span className="text-[#0b1c30]">Smart</span>
+            <span className="text-[#ff7a00]">Pick</span>
+          </>
+        )}
       </span>
     </a>
   );
 }
 
-/* ================= HAMBURGER ICON (matches screenshot) ================= */
+/* ================= CUSTOM HAMBURGER (matches your gold icon) ================= */
 function HamburgerIcon({ open = false }) {
   return (
     <svg
@@ -68,76 +83,105 @@ function HamburgerIcon({ open = false }) {
   );
 }
 
-/* ================= HEADER ================= */
-function Header({ cartCount, onToggleCart, onToggleMenu, menuOpen, user, onGoLogin, onGoSignup, onGoDashboard, onLogout }) {
+/* ================= CENTNRE-STYLE HEADER + FROSTED NAV BAND ================= */
+function Header({
+  cartCount,
+  onToggleCart,
+  onToggleMenu,
+  menuOpen,
+  user,
+  onGoLogin,
+  onGoSignup,
+  onGoDashboard,
+  onLogout,
+}) {
   return (
-    <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-100">
-      <div className="max-w-6xl mx-auto px-6 h-20 flex items-center gap-8">
-        <Brand />
-        <nav className="hidden md:flex gap-7 text-sm font-semibold text-slate-600 ml-4">
-          <a href="#courses" className="hover:text-[#ff7a00] transition">Home</a>
-          <a href="#fan" className="hover:text-[#ff7a00] transition">Features</a>
-          <a href="#resources" className="hover:text-[#ff7a00] transition">Resources</a>
-          <a href="#products" className="hover:text-[#ff7a00] transition">Products</a>
-          <button onClick={onGoDashboard} className="hover:text-[#ff7a00] transition">
-            Dashboard
-          </button>
-        </nav>
-        <div className="ml-auto flex items-center gap-3">
-          <button
-            onClick={onToggleCart}
-            aria-label="Cart"
-            className="relative w-10 h-10 rounded-full border border-slate-200 text-[#0b1c30] hover:border-[#ff7a00] hover:text-[#ff7a00] transition grid place-items-center"
-          >
-            <i className="fa-solid fa-bag-shopping text-sm" />
-            {cartCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff7a00] text-white text-[0.64rem] font-extrabold grid place-items-center border-2 border-white">
-                {cartCount}
-              </span>
+    <header className="sticky top-0 z-50">
+      {/* Main Centnre-style frosted header bar */}
+      <div className="bg-[#b8bcc2]/90 backdrop-blur-xl border-b border-black/10 px-4 sm:px-8">
+        <div className="max-w-7xl mx-auto h-16 flex items-center justify-between gap-4">
+          {/* Left: Brand */}
+          <Brand dark={false} />
+
+          {/* Center: Centnre-like nav links */}
+          <nav className="hidden md:flex items-center gap-8 text-[13px] font-medium text-[#1e293b]">
+            <a href="#courses" className="hover:text-black transition">
+              Creators
+            </a>
+            <a href="#fan" className="hover:text-black transition">
+              Features
+            </a>
+            <a href="#resources" className="hover:text-black transition">
+              Content Guidelines
+            </a>
+            <a href="#products" className="hover:text-black transition">
+              Resources
+            </a>
+          </nav>
+
+          {/* Right: Cart + Auth + Hamburger */}
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={onToggleCart}
+              aria-label="Cart"
+              className="relative h-9 px-3.5 rounded-full border border-slate-700/40 text-[#0b1c30] hover:border-black transition flex items-center gap-2 text-xs font-bold bg-white/30"
+            >
+              <i className="fa-solid fa-bag-shopping text-xs" />
+              <span className="hidden sm:inline">Cart</span>
+              {cartCount > 0 && (
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff7a00] text-white text-[0.65rem] font-extrabold grid place-items-center">
+                  {cartCount}
+                </span>
+              )}
+            </button>
+
+            {user ? (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={onGoDashboard}
+                  className="hidden sm:inline-flex h-9 px-4 rounded-full border border-slate-700/40 text-xs font-bold text-[#0b1c30] hover:border-black transition items-center bg-white/30"
+                >
+                  {user.name || user.email}
+                </button>
+                <button
+                  onClick={onLogout}
+                  className="h-9 px-4 rounded-full border border-slate-700/40 text-xs font-bold text-[#0b1c30] hover:border-rose-600 hover:text-rose-700 transition"
+                >
+                  Log out
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Centnre pill Log in */}
+                <button
+                  onClick={onGoLogin}
+                  className="hidden sm:inline-flex h-9 px-5 rounded-full border-2 border-slate-700/50 text-[#0b1c30] hover:border-black text-xs font-bold transition items-center"
+                >
+                  Log in
+                </button>
+
+                {/* Centnre rainbow-border Sign up button */}
+                <button
+                  onClick={onGoSignup}
+                  className="relative hidden sm:inline-flex items-center justify-center h-9 px-5 rounded-full p-[2px] bg-gradient-to-r from-[#3b82f6] via-[#a855f7] to-[#22c55e] hover:brightness-110 transition shadow-sm"
+                >
+                  <span className="w-full h-full rounded-full bg-[#0a0a0a] text-white text-xs font-extrabold flex items-center justify-center px-4">
+                    Sign up
+                  </span>
+                </button>
+              </>
             )}
-          </button>
 
-          {user ? (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={onGoDashboard}
-                className="hidden sm:inline-flex text-xs font-bold text-[#0b1c30] bg-orange-50 border border-orange-200 px-3 py-1.5 rounded-full hover:border-[#ff7a00] transition"
-              >
-                {user.name || user.email}
-              </button>
-              <button
-                onClick={onLogout}
-                className="px-4 py-2 rounded-full border border-slate-200 text-xs font-bold text-slate-600 hover:border-rose-300 hover:text-rose-600 transition"
-              >
-                Logout
-              </button>
-            </div>
-          ) : (
-            <>
-              <button
-                onClick={onGoLogin}
-                className="hidden sm:inline-flex px-4 py-2.5 rounded-full border border-slate-200 text-[#0b1c30] font-bold text-xs hover:border-[#ff7a00] hover:text-[#ff7a00] transition"
-              >
-                Log in
-              </button>
-              <button
-                onClick={onGoSignup}
-                className="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#ff7a00] text-white font-bold text-xs hover:bg-[#e66a00] shadow-md shadow-orange-500/20 transition"
-              >
-                Get Started
-              </button>
-            </>
-          )}
-
-          {/* Hamburger button — styled to match the screenshot */}
-          <button
-            onClick={onToggleMenu}
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={menuOpen}
-            className="md:hidden w-11 h-11 rounded-2xl grid place-items-center transition-colors duration-200 bg-[#1a1a12] text-[#e6c65a] border-2 border-[#6b5a1e] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(0,0,0,0.35)] hover:bg-[#22221a] active:scale-95"
-          >
-            <HamburgerIcon open={menuOpen} />
-          </button>
+            {/* Gold Hamburger for mobile */}
+            <button
+              onClick={onToggleMenu}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              className="md:hidden w-10 h-10 rounded-xl grid place-items-center transition-colors duration-200 bg-[#1a1a12] text-[#e6c65a] border-2 border-[#6b5a1e] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_8px_rgba(0,0,0,0.35)] hover:bg-[#22221a] active:scale-95"
+            >
+              <HamburgerIcon open={menuOpen} />
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -149,47 +193,59 @@ function MobileDrawer({ open, onClose, user, onGoLogin, onGoSignup, onGoDashboar
   if (!open) return null;
   return (
     <>
-      <div className="fixed inset-0 top-20 bg-[#0b1c30]/40 z-40 md:hidden" onClick={onClose} />
-      <nav className="fixed top-20 left-0 right-0 bg-white border-b border-slate-200 z-50 md:hidden shadow-xl p-4">
-        <a href="#courses" onClick={onClose} className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-[#ff7a00]">
-          <i className="fa-solid fa-house w-4 text-[#ff7a00]" /> Home
+      <div className="fixed inset-0 top-16 bg-black/50 z-40 md:hidden" onClick={onClose} />
+      <nav className="fixed top-16 left-0 right-0 bg-[#0a0a0a] text-white border-b border-white/10 z-50 md:hidden shadow-2xl p-4">
+        <a href="#courses" onClick={onClose} className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#4ade80]">
+          <i className="fa-solid fa-house w-4 text-[#4ade80]" /> Creators
         </a>
-        <a href="#fan" onClick={onClose} className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-[#ff7a00]">
-          <i className="fa-solid fa-chart-pie w-4 text-[#ff7a00]" /> Features
+        <a href="#fan" onClick={onClose} className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#4ade80]">
+          <i className="fa-solid fa-chart-pie w-4 text-[#4ade80]" /> Features
         </a>
-        <a href="#resources" onClick={onClose} className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-[#ff7a00]">
-          <i className="fa-solid fa-book-open w-4 text-[#ff7a00]" /> Resources
+        <a href="#resources" onClick={onClose} className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#4ade80]">
+          <i className="fa-solid fa-book-open w-4 text-[#4ade80]" /> Content Guidelines
         </a>
-        <a href="#products" onClick={onClose} className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-[#ff7a00]">
-          <i className="fa-solid fa-box w-4 text-[#ff7a00]" /> Products
+        <a href="#products" onClick={onClose} className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#4ade80]">
+          <i className="fa-solid fa-box w-4 text-[#4ade80]" /> Resources
         </a>
         <button
-          onClick={() => { onClose(); onGoDashboard(); }}
-          className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-700 hover:bg-orange-50 hover:text-[#ff7a00]"
+          onClick={() => {
+            onClose();
+            onGoDashboard();
+          }}
+          className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#4ade80]"
         >
-          <i className="fa-solid fa-chart-line w-4 text-[#ff7a00]" /> Dashboard
+          <i className="fa-solid fa-chart-line w-4 text-[#4ade80]" /> Dashboard
         </button>
-        <div className="h-px bg-slate-100 my-2" />
+        <div className="h-px bg-white/10 my-2" />
         {user ? (
           <button
-            onClick={() => { onClose(); onLogout(); }}
-            className="w-full mt-2 px-4 py-3 rounded-full bg-[#0b1c30] text-white font-bold text-sm"
+            onClick={() => {
+              onClose();
+              onLogout();
+            }}
+            className="w-full mt-2 px-4 py-3 rounded-full bg-white/10 text-white font-bold text-sm"
           >
             Logout ({user.email})
           </button>
         ) : (
           <>
             <button
-              onClick={() => { onClose(); onGoLogin(); }}
-              className="w-full mt-2 px-4 py-3 rounded-full border border-slate-200 text-[#0b1c30] font-bold text-sm"
+              onClick={() => {
+                onClose();
+                onGoLogin();
+              }}
+              className="w-full mt-2 px-4 py-3 rounded-full border border-white/30 text-white font-bold text-sm"
             >
               Log in
             </button>
             <button
-              onClick={() => { onClose(); onGoSignup(); }}
-              className="w-full mt-2 px-4 py-3 rounded-full bg-[#ff7a00] text-white font-bold text-sm shadow-md"
+              onClick={() => {
+                onClose();
+                onGoSignup();
+              }}
+              className="w-full mt-2 px-4 py-3 rounded-full bg-gradient-to-r from-[#3b82f6] via-[#a855f7] to-[#22c55e] text-white font-extrabold text-sm shadow-md"
             >
-              Get Started
+              Sign up
             </button>
           </>
         )}
@@ -198,289 +254,104 @@ function MobileDrawer({ open, onClose, user, onGoLogin, onGoSignup, onGoDashboar
   );
 }
 
-/* ================= NEW HERO SECTION (combined dark + floating cards) ================= */
-function HeroSection({ onGoSignup, onGoDashboard }) {
+/* ================= SKY-BLUE HERO WITH FLOATING CARDS (Screenshot 2) ================= */
+function HeroSection({ onGoSignup, onGoLogin }) {
   const [email, setEmail] = useState("");
+  const fanCards = PRODUCTS.slice(0, 5);
 
   return (
-    <section id="courses" className="relative overflow-hidden bg-[#070b14] text-white">
-      {/* Ambient gradient orbs */}
+    <section id="courses" className="relative overflow-hidden bg-gradient-to-b from-[#0ea5e9] via-[#38bdf8] to-[#bae6fd] text-white">
+      {/* Cloudy sky glow overlays */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-40 -left-32 w-[520px] h-[520px] rounded-full bg-[#ff7a00]/25 blur-[120px]" />
-        <div className="absolute top-20 right-[-120px] w-[460px] h-[460px] rounded-full bg-[#16a34a]/20 blur-[120px]" />
-        <div className="absolute bottom-[-200px] left-1/3 w-[400px] h-[400px] rounded-full bg-[#3b82f6]/15 blur-[120px]" />
-        <div
-          className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
-            backgroundSize: "48px 48px",
-          }}
-        />
+        <div className="absolute top-10 left-10 w-72 h-72 rounded-full bg-white/30 blur-3xl" />
+        <div className="absolute top-1/3 right-12 w-96 h-96 rounded-full bg-white/25 blur-3xl" />
+        <div className="absolute bottom-0 left-1/4 w-[500px] h-64 rounded-full bg-white/40 blur-2xl" />
       </div>
 
-      <div className="relative max-w-6xl mx-auto px-6 pt-16 pb-24 md:pt-24 md:pb-32 grid lg:grid-cols-[1.05fr_0.95fr] gap-12 items-center">
-        {/* LEFT — copy + email */}
-        <div>
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-bold text-slate-300 mb-6">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#ff7a00] animate-pulse" />
-            Built for Nigerian creators
-          </span>
+      <div className="relative max-w-6xl mx-auto px-6 pt-14 pb-0 text-center">
+        {/* Headline */}
+        <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-[1.1] max-w-2xl mx-auto mb-4 drop-shadow-sm">
+          Building the future with
+          <br />
+          AI and strategy
+        </h1>
+        <p className="text-white/90 text-xs sm:text-sm max-w-md mx-auto mb-7 leading-relaxed">
+          SmartPick helps creators and sellers build profitable digital storefronts, manage courses, and scale affiliate traffic.
+        </p>
 
-          <h1 className="text-4xl md:text-[3.4rem] font-extrabold tracking-tight leading-[1.08] mb-5">
-            Turn your audience into a{" "}
-            <span className="bg-gradient-to-r from-[#ff7a00] via-[#ffb347] to-[#ff7a00] bg-clip-text text-transparent">
-              profitable
-            </span>{" "}
-            digital store.
-          </h1>
-
-          <p className="text-slate-300 text-sm md:text-base leading-relaxed max-w-md mb-8">
-            SmartPick gives you the courses, the storefront, and the payouts — so you can start earning from what you already know.
-          </p>
-
-          {/* Email capture */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (email.trim()) onGoSignup();
-            }}
-            className="flex items-center gap-2 p-1.5 pl-5 rounded-full bg-white/[0.06] border border-white/10 backdrop-blur max-w-md mb-5 focus-within:border-[#ff7a00]/60 transition"
+        {/* CTA pills like screenshot */}
+        <div className="flex flex-wrap items-center justify-center gap-3 mb-10">
+          <button
+            onClick={onGoLogin}
+            className="px-5 py-2.5 rounded-full bg-[#0c4a6e]/70 hover:bg-[#0c4a6e] text-white text-xs font-bold backdrop-blur border border-white/20 transition"
           >
-            <i className="fa-regular fa-envelope text-slate-400 text-sm" />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email..."
-              className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none min-w-0"
-            />
-            <button
-              type="submit"
-              className="px-5 py-2.5 rounded-full bg-[#ff7a00] hover:bg-[#e66a00] text-white text-xs font-extrabold whitespace-nowrap shadow-lg shadow-orange-500/30 transition"
-            >
-              Start free →
-            </button>
-          </form>
+            Log in
+          </button>
+          <button
+            onClick={onGoSignup}
+            className="px-6 py-2.5 rounded-full bg-[#d9f99d] hover:bg-[#bef264] text-[#0b1c30] text-xs font-extrabold shadow-lg shadow-sky-900/20 transition inline-flex items-center gap-2"
+          >
+            Get Started <span className="w-5 h-5 rounded-full bg-[#0b1c30] text-white grid place-items-center text-[10px]">→</span>
+          </button>
+        </div>
 
-          <div className="flex items-center gap-4 text-xs text-slate-400">
-            <div className="flex -space-x-2">
-              {["#ff7a00", "#16a34a", "#3b82f6", "#a855f7"].map((c, i) => (
-                <span
-                  key={i}
-                  className="w-7 h-7 rounded-full border-2 border-[#070b14] grid place-items-center text-[9px] font-extrabold text-white"
-                  style={{ background: c }}
+        {/* Floating fanned cards in the clouds */}
+        <div className="relative max-w-5xl mx-auto h-[230px] sm:h-[280px] select-none">
+          <div className="absolute inset-x-0 bottom-0 flex items-end justify-center gap-3 sm:gap-5 px-4">
+            {fanCards.map((p, idx) => {
+              const offsets = [
+                "translate-y-8 -rotate-6 scale-90",
+                "translate-y-2 -rotate-3 scale-95",
+                "translate-y-0 rotate-0 scale-100 z-20",
+                "translate-y-2 rotate-3 scale-95",
+                "translate-y-8 rotate-6 scale-90",
+              ];
+              return (
+                <div
+                  key={p.id}
+                  className={`w-36 sm:w-44 rounded-2xl bg-white text-[#0b1c30] shadow-2xl border border-white/60 overflow-hidden flex-shrink-0 transition-transform duration-300 hover:-translate-y-2 ${offsets[idx]}`}
                 >
-                  {String.fromCharCode(65 + i)}
-                </span>
-              ))}
-            </div>
-            <span>
-              <b className="text-white">12,000+</b> creators already earning
-            </span>
-          </div>
-        </div>
-
-        {/* RIGHT — dashboard preview with floating cards */}
-        <div className="relative h-[380px] md:h-[440px]">
-          {/* Main "screenshot" card */}
-          <div className="absolute inset-x-4 top-8 bottom-8 rounded-2xl bg-gradient-to-br from-[#0f1c34] to-[#0b1528] border border-white/10 shadow-2xl shadow-black/50 overflow-hidden">
-            <div className="h-8 bg-white/[0.03] border-b border-white/5 flex items-center px-3 gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500/70" />
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400/70" />
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/70" />
-              <span className="ml-3 text-[10px] text-slate-500 font-mono">
-                smartpick.app/dashboard
-              </span>
-            </div>
-
-            <div className="p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">
-                    Total Earnings
+                  <div className="h-24 sm:h-28 overflow-hidden bg-slate-100">
+                    <img src={p.img} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
                   </div>
-                  <div className="text-xl font-extrabold">₦842,500</div>
-                </div>
-                <span className="px-2 py-1 rounded-full bg-[#16a34a]/20 text-[#4ade80] text-[10px] font-extrabold">
-                  ▲ 24.8%
-                </span>
-              </div>
-
-              <div className="h-24 rounded-xl bg-white/[0.03] border border-white/5 relative overflow-hidden">
-                <svg viewBox="0 0 200 80" className="absolute inset-0 w-full h-full">
-                  <defs>
-                    <linearGradient id="heroGrad" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="#ff7a00" stopOpacity="0.4" />
-                      <stop offset="100%" stopColor="#ff7a00" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M0,60 C30,40 50,55 80,35 C110,15 140,30 170,20 C185,15 195,18 200,10 L200,80 L0,80 Z"
-                    fill="url(#heroGrad)"
-                  />
-                  <path
-                    d="M0,60 C30,40 50,55 80,35 C110,15 140,30 170,20 C185,15 195,18 200,10"
-                    fill="none"
-                    stroke="#ff7a00"
-                    strokeWidth="2"
-                  />
-                </svg>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { l: "Orders", v: "184" },
-                  { l: "Leads", v: "1,240" },
-                  { l: "Avg", v: "₦4.6k" },
-                ].map((s) => (
-                  <div
-                    key={s.l}
-                    className="rounded-lg bg-white/[0.03] border border-white/5 p-2"
-                  >
-                    <div className="text-[9px] text-slate-500 font-bold uppercase">
-                      {s.l}
+                  <div className="p-3 text-left">
+                    <div className="text-[10px] font-extrabold uppercase text-[#0ea5e9]">
+                      {p.cat}
                     </div>
-                    <div className="text-xs font-extrabold">{s.v}</div>
+                    <div className="text-xs font-extrabold truncate">
+                      {p.name}
+                    </div>
+                    <div className="flex items-center justify-between mt-1.5">
+                      <span className="text-[11px] font-black text-[#16a34a]">
+                        {money(p.price)}
+                      </span>
+                      <span className="w-5 h-5 rounded-full bg-[#0b1c30] text-white grid place-items-center text-[9px]">
+                        +
+                      </span>
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
+              );
+            })}
           </div>
+        </div>
 
-          {/* Floating card: notification (top right) */}
-          <div className="absolute -top-2 right-0 bg-white text-[#0b1c30] rounded-xl px-3 py-2 shadow-xl border border-slate-100 flex items-center gap-2 animate-[float_6s_ease-in-out_infinite]">
-            <span className="w-7 h-7 rounded-lg bg-[#16a34a] text-white grid place-items-center text-xs">
-              <i className="fa-solid fa-check" />
-            </span>
-            <div className="leading-tight">
-              <div className="text-[10px] font-extrabold">New sale</div>
-              <div className="text-[9px] text-slate-500">+₦7,500</div>
-            </div>
-          </div>
-
-          {/* Floating card: payout (bottom left) */}
-          <div
-            className="absolute bottom-0 -left-2 bg-[#0b1528] border border-white/10 rounded-xl px-3 py-2 shadow-xl flex items-center gap-2 animate-[float_7s_ease-in-out_infinite]"
-            style={{ animationDelay: "-2s" }}
-          >
-            <span className="w-7 h-7 rounded-lg bg-[#ff7a00]/20 text-[#ff7a00] grid place-items-center text-xs">
-              <i className="fa-solid fa-wallet" />
-            </span>
-            <div className="leading-tight">
-              <div className="text-[10px] font-extrabold text-white">
-                Payout sent
-              </div>
-              <div className="text-[9px] text-slate-400">₦120,000 · just now</div>
-            </div>
-          </div>
-
-          {/* Floating card: live dot (top left) */}
-          <div
-            className="absolute top-24 -left-4 bg-[#16a34a] text-white rounded-full px-3 py-1 text-[10px] font-extrabold shadow-lg shadow-green-500/40 flex items-center gap-1.5 animate-[float_5s_ease-in-out_infinite]"
-            style={{ animationDelay: "-1s" }}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            Live · 3 sales today
-          </div>
+        {/* Stars underneath */}
+        <div className="relative z-10 pb-6 -mt-2 flex items-center justify-center gap-1 text-amber-300 text-xs">
+          ★★★★★{" "}
+          <span className="text-white/90 font-semibold ml-1">
+            4.9 from 2,100+ creators
+          </span>
         </div>
       </div>
 
-      {/* Trust strip */}
-      <div className="relative border-t border-white/5 bg-black/20">
-        <div className="max-w-6xl mx-auto px-6 py-6 flex flex-wrap items-center justify-center md:justify-between gap-6 text-slate-500">
-          <span className="text-[11px] font-bold uppercase tracking-widest">
-            Trusted by creators from
-          </span>
-          {["Paystack", "Flutterwave", "Selar", "Gumroad", "Kuda"].map((n) => (
-            <span
-              key={n}
-              className="text-sm md:text-base font-extrabold text-slate-400/70 hover:text-slate-300 transition"
-            >
-              {n}
+      {/* White trust logo strip directly below cloud hero */}
+      <div className="bg-white border-b border-slate-200 py-4">
+        <div className="max-w-6xl mx-auto px-6 flex flex-wrap items-center justify-around gap-6 text-slate-400 text-xs font-bold">
+          {["Paystack", "Flutterwave", "Selar", "Gumroad", "Kuda", "Moniepoint"].map((n) => (
+            <span key={n} className="flex items-center gap-2 hover:text-slate-600 transition">
+              <i className="fa-solid fa-circle-check text-slate-300" /> {n}
             </span>
-          ))}
-        </div>
-      </div>
-
-      <style>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-8px); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          [class*="animate-[float"] { animation: none !important; }
-        }
-      `}</style>
-    </section>
-  );
-}
-
-/* ================= BENTO STATS (from ref 3 bottom) ================= */
-function BentoStats() {
-  const TILES = [
-    {
-      value: "12k+",
-      label: "Active creators",
-      sub: "Learning, launching, earning on SmartPick",
-      bg: "bg-[#ff7a00] text-white",
-      icon: "fa-users",
-    },
-    {
-      value: "80%",
-      label: "Seller payout",
-      sub: "You keep 80% of every sale. We take 20%.",
-      bg: "bg-[#16a34a] text-white",
-      icon: "fa-percent",
-    },
-    {
-      value: "₦4.2M",
-      label: "Paid out last month",
-      sub: "Real payouts to real Nigerian sellers",
-      bg: "bg-white text-[#0b1c30] border border-slate-200",
-      icon: "fa-money-bill-transfer",
-    },
-    {
-      value: "24/7",
-      label: "Storefront online",
-      sub: "Your products live even when you sleep",
-      bg: "bg-[#0b1c30] text-white",
-      icon: "fa-store",
-    },
-  ];
-
-  return (
-    <section id="fan" className="py-16 bg-[#fbfaf8]">
-      <div className="max-w-6xl mx-auto px-6">
-        <div className="max-w-2xl mb-10">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#ff7a00]">
-            Why SmartPick
-          </span>
-          <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-[#0b1c30] mt-2">
-            Built for creators who want to{" "}
-            <span className="text-[#16a34a]">ship fast</span> and get paid.
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {TILES.map((t) => (
-            <div
-              key={t.label}
-              className={`rounded-2xl p-6 shadow-sm hover:-translate-y-1 hover:shadow-xl transition ${t.bg}`}
-            >
-              <div className="flex items-start justify-between mb-6">
-                <span className="w-10 h-10 rounded-xl bg-white/15 grid place-items-center">
-                  <i className={`fa-solid ${t.icon} text-sm`} />
-                </span>
-              </div>
-              <div className="text-3xl font-black tracking-tight mb-1">
-                {t.value}
-              </div>
-              <div className="text-sm font-extrabold mb-1">{t.label}</div>
-              <p className="text-[11px] opacity-80 leading-relaxed">
-                {t.sub}
-              </p>
-            </div>
           ))}
         </div>
       </div>
@@ -488,77 +359,7 @@ function BentoStats() {
   );
 }
 
-/* ================= HOW IT WORKS (from ref 1 bottom) ================= */
-function HowItWorks({ onGoSignup }) {
-  const STEPS = [
-    {
-      n: "01",
-      title: "Pick your product",
-      body: "Choose from courses, templates, and e-books that match your audience.",
-      bg: "bg-[#e5f0ff]",
-      icon: "fa-hand-pointer",
-    },
-    {
-      n: "02",
-      title: "Share your link",
-      body: "Get a personal storefront link. Share it on TikTok, WhatsApp, or your blog.",
-      bg: "bg-[#c9b8ff]",
-      icon: "fa-share-nodes",
-    },
-    {
-      n: "03",
-      title: "Get paid 80%",
-      body: "You keep 80% of every sale. Withdraw to your bank anytime.",
-      bg: "bg-[#d9c9c9]",
-      icon: "fa-wallet",
-    },
-  ];
-
-  return (
-    <section className="py-16 bg-[#f5f3ef]">
-      <div className="max-w-6xl mx-auto px-6">
-        <div className="max-w-xl mb-10">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#ff7a00]">
-            How it works
-          </span>
-          <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-[#0b1c30] mt-2">
-            Three steps from sign-up to first sale.
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {STEPS.map((s) => (
-            <div
-              key={s.n}
-              className={`${s.bg} rounded-3xl p-7 flex flex-col min-h-[260px] relative overflow-hidden`}
-            >
-              <span className="absolute top-5 right-6 text-5xl font-black text-[#0b1c30]/10">
-                {s.n}
-              </span>
-              <span className="w-11 h-11 rounded-full bg-white/70 grid place-items-center text-[#0b1c30] mb-5">
-                <i className={`fa-solid ${s.icon}`} />
-              </span>
-              <h3 className="text-xl font-extrabold text-[#0b1c30] mb-2">
-                {s.title}
-              </h3>
-              <p className="text-sm text-[#0b1c30]/70 leading-relaxed flex-1">
-                {s.body}
-              </p>
-              <button
-                onClick={onGoSignup}
-                className="mt-5 self-start px-5 py-2 rounded-full bg-[#0b1c30] text-white text-xs font-bold hover:bg-[#1a2e4d] transition"
-              >
-                Get started
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ================= COURSES ================= */
+/* ================= DARK SECTION: "OUR COURSES" (Replaces white "Learn the skills that actually pay") ================= */
 function Courses({ onAddToCart, activeCategory, setActiveCategory }) {
   const [search, setSearch] = useState("");
 
@@ -572,17 +373,21 @@ function Courses({ onAddToCart, activeCategory, setActiveCategory }) {
   }, [activeCategory, search]);
 
   return (
-    <section className="py-16 bg-[#fbfaf8]">
+    <section id="courses-dark" className="py-16 bg-[#0d1524] text-white border-y border-white/10">
       <div className="max-w-6xl mx-auto px-6">
         <div className="max-w-xl mb-8">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#ff7a00]">Our Courses</span>
-          <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-[#0b1c30] mt-1 mb-2">
+          <span className="text-xs font-extrabold uppercase tracking-widest text-[#ff7a00]">
+            OUR COURSES
+          </span>
+          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white mt-1 mb-2">
             Learn the skills that actually pay
           </h2>
-          <p className="text-slate-500 text-sm">Short, practical courses built for beginners and side-hustlers on SmartPick.</p>
+          <p className="text-slate-400 text-sm">
+            Short, practical courses built for beginners and side-hustlers on SmartPick.
+          </p>
         </div>
 
-        <div className="flex flex-col gap-4 mb-7">
+        <div className="flex flex-col gap-4 mb-8">
           <div className="relative max-w-md">
             <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm" />
             <input
@@ -590,7 +395,7 @@ function Courses({ onAddToCart, activeCategory, setActiveCategory }) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search courses, e-books, templates..."
-              className="w-full pl-11 pr-4 py-3 rounded-full border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#ff7a00] focus:ring-4 focus:ring-orange-500/10 transition"
+              className="w-full pl-11 pr-4 py-3 rounded-full border border-white/15 text-sm bg-white/[0.06] text-white placeholder:text-slate-400 focus:outline-none focus:border-[#ff7a00] focus:ring-4 focus:ring-orange-500/15 transition"
             />
           </div>
           <div className="flex gap-2 flex-wrap">
@@ -598,10 +403,10 @@ function Courses({ onAddToCart, activeCategory, setActiveCategory }) {
               <button
                 key={c.key}
                 onClick={() => setActiveCategory(c.key)}
-                className={`px-4 py-2 rounded-full text-xs font-semibold border transition inline-flex items-center gap-2 ${
+                className={`px-4 py-2 rounded-full text-xs font-bold border transition inline-flex items-center gap-2 ${
                   activeCategory === c.key
-                    ? "bg-[#0b1c30] text-white border-[#0b1c30]"
-                    : "bg-white text-slate-600 border-slate-200 hover:border-[#ff7a00] hover:text-[#ff7a00]"
+                    ? "bg-[#ff7a00] text-white border-[#ff7a00]"
+                    : "bg-white/[0.04] text-slate-300 border-white/10 hover:border-[#ff7a00] hover:text-white"
                 }`}
               >
                 <i className={`fa-solid ${c.icon}`} /> {c.label}
@@ -612,25 +417,28 @@ function Courses({ onAddToCart, activeCategory, setActiveCategory }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {filtered.length === 0 ? (
-            <div className="col-span-full text-center py-12 text-slate-500 text-sm">
-              <i className="fa-solid fa-box-open text-3xl mb-3 block text-slate-300" />
+            <div className="col-span-full text-center py-12 text-slate-400 text-sm">
+              <i className="fa-solid fa-box-open text-3xl mb-3 block text-slate-600" />
               No products match your search.
             </div>
           ) : (
             filtered.map((p) => (
-              <article key={p.id} className="bg-white border border-slate-100 rounded-2xl p-4 hover:-translate-y-1 hover:shadow-xl transition flex flex-col">
-                <div className="rounded-xl overflow-hidden mb-3 aspect-[4/3] bg-slate-100">
+              <article
+                key={p.id}
+                className="bg-[#131f35] border border-white/10 rounded-2xl p-4 hover:-translate-y-1 hover:border-[#ff7a00]/50 hover:shadow-xl transition flex flex-col"
+              >
+                <div className="rounded-xl overflow-hidden mb-3 aspect-[4/3] bg-slate-900">
                   <img src={p.img} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
                 </div>
-                <h3 className="font-bold text-[#0b1c30] text-sm mb-1">{p.name}</h3>
-                <p className="text-xs text-slate-500 mb-3 flex-1">{p.desc}</p>
+                <h3 className="font-bold text-white text-sm mb-1">{p.name}</h3>
+                <p className="text-xs text-slate-400 mb-3 flex-1">{p.desc}</p>
                 <div className="flex justify-between items-center text-xs font-semibold mb-3">
-                  <span className="text-[#16a34a] font-extrabold text-sm">{money(p.price)}</span>
-                  <span className="bg-slate-100 text-slate-600 px-2 py-1 rounded-md">{p.tag}</span>
+                  <span className="text-[#4ade80] font-extrabold text-sm">{money(p.price)}</span>
+                  <span className="bg-white/10 text-slate-300 px-2 py-1 rounded-md">{p.tag}</span>
                 </div>
                 <button
                   onClick={() => onAddToCart(p.id)}
-                  className="w-full py-2.5 rounded-xl bg-[#0b1c30] text-white text-xs font-bold hover:bg-[#ff7a00] transition inline-flex items-center justify-center gap-2"
+                  className="w-full py-2.5 rounded-xl bg-[#0b1c30] border border-white/10 text-white text-xs font-bold hover:bg-[#ff7a00] transition inline-flex items-center justify-center gap-2"
                 >
                   <i className="fa-solid fa-cart-plus" /> Add to Cart
                 </button>
@@ -643,7 +451,103 @@ function Courses({ onAddToCart, activeCategory, setActiveCategory }) {
   );
 }
 
-/* ================= RESOURCES ================= */
+/* ================= PEAK UI DESIGN: 3 STEPS TO SIGN IN ================= */
+function HowItWorks({ onGoSignup }) {
+  const STEPS = [
+    {
+      n: "01",
+      title: "Create your free account",
+      body: "Sign up in seconds with email or Google and claim your personal SmartPick handle.",
+      glow: "from-[#3b82f6]/25 to-[#a855f7]/10",
+      accent: "text-[#38bdf8]",
+      icon: "fa-user-plus",
+    },
+    {
+      n: "02",
+      title: "Pick & publish products",
+      body: "Choose courses, templates, or e-books and customize your storefront link.",
+      glow: "from-[#ff7a00]/25 to-[#f59e0b]/10",
+      accent: "text-[#ff7a00]",
+      icon: "fa-wand-magic-sparkles",
+    },
+    {
+      n: "03",
+      title: "Share & get paid 80%",
+      body: "Share your link on TikTok, WhatsApp, or your blog. Keep 80% of every sale.",
+      glow: "from-[#16a34a]/25 to-[#4ade80]/10",
+      accent: "text-[#4ade80]",
+      icon: "fa-sack-dollar",
+    },
+  ];
+
+  return (
+    <section className="py-20 bg-[#070b14] text-white relative overflow-hidden">
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] bg-[#ff7a00]/10 blur-[130px] rounded-full" />
+      </div>
+
+      <div className="relative max-w-6xl mx-auto px-6">
+        <div className="text-center max-w-2xl mx-auto mb-14">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-bold text-slate-300 mb-4">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#ff7a00]" />
+            HOW IT WORKS
+          </span>
+          <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">
+            Three steps from sign-up to{" "}
+            <span className="bg-gradient-to-r from-[#ff7a00] via-[#fbbf24] to-[#4ade80] bg-clip-text text-transparent">
+              first sale
+            </span>
+          </h2>
+          <p className="text-slate-400 text-sm mt-3">
+            No coding, no inventory, no monthly fees. Launch your digital store in minutes.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {STEPS.map((s, idx) => (
+            <div
+              key={s.n}
+              className="relative rounded-3xl bg-gradient-to-b from-[#111c32] to-[#0b1324] border border-white/10 p-7 flex flex-col min-h-[270px] overflow-hidden hover:border-white/25 transition group"
+            >
+              <div
+                className={`pointer-events-none absolute -top-20 -right-20 w-48 h-48 rounded-full bg-gradient-to-br ${s.glow} blur-3xl`}
+              />
+              <div className="flex items-center justify-between mb-6 relative z-10">
+                <span className="w-12 h-12 rounded-2xl bg-white/[0.06] border border-white/10 grid place-items-center text-lg">
+                  <i className={`fa-solid ${s.icon} ${s.accent}`} />
+                </span>
+                <span className="text-3xl font-black text-white/15">
+                  0{idx + 1}
+                </span>
+              </div>
+
+              <h3 className="text-lg font-extrabold mb-2 relative z-10">
+                {s.title}
+              </h3>
+              <p className="text-xs text-slate-400 leading-relaxed flex-1 relative z-10">
+                {s.body}
+              </p>
+
+              <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between relative z-10">
+                <span className="text-[11px] font-bold text-slate-500">
+                  Step {idx + 1} of 3
+                </span>
+                <button
+                  onClick={onGoSignup}
+                  className="px-4 py-1.5 rounded-full bg-white/10 hover:bg-[#ff7a00] text-white text-xs font-bold transition inline-flex items-center gap-1.5"
+                >
+                  Start now <i className="fa-solid fa-arrow-right text-[10px]" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ================= RESOURCES (Light) ================= */
 function Resources() {
   return (
     <section id="resources" className="bg-white border-y border-slate-100 py-16">
@@ -669,12 +573,12 @@ function Resources() {
           </article>
           <div className="flex flex-col gap-3">
             {[
-              { title:"Best AI tools for affiliate marketers in 2025", img:"https://images.unsplash.com/photo-1500534623283-312aade485b7?w=300&q=80" },
-              { title:"What is a winning offer? A simple framework", img:"https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=300&q=80" },
-              { title:"Which traffic source should you pick first?", img:"https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?w=300&q=80" },
+              { title: "Best AI tools for affiliate marketers in 2025", img: "https://images.unsplash.com/photo-1500534623283-312aade485b7?w=300&q=80" },
+              { title: "What is a winning offer? A simple framework", img: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=300&q=80" },
+              { title: "Which traffic source should you pick first?", img: "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?w=300&q=80" },
             ].map((b) => (
               <a key={b.title} href="#" className="flex gap-3 bg-white border border-slate-100 rounded-xl p-3 items-center hover:border-orange-200 hover:shadow-md transition">
-                <img src={b.img} alt="" className="w-20 h-16 rounded-lg object-cover flex-shrink-0" loading="lazy" />
+                <img src={b.img} alt="" className="w-20 h16 rounded-lg object-cover flex-shrink-0" loading="lazy" />
                 <h4 className="text-sm font-bold text-[#0b1c30] leading-snug">{b.title}</h4>
               </a>
             ))}
@@ -695,7 +599,7 @@ function ProductStrip({ onAddToCart }) {
           <span className="text-xs font-bold uppercase tracking-widest text-[#ff7a00]">SmartPick Shop</span>
           <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-[#0b1c30] mt-1 mb-3">Look at our Product</h2>
           <p className="text-slate-500 text-sm mb-6">Digital tools and templates handpicked by SmartPick to help you launch faster.</p>
-          <a href="#courses" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#ff7a00] text-white font-bold text-xs hover:bg-[#e66a00] shadow-md shadow-orange-500/20 transition">
+          <a href="#courses-dark" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#ff7a00] text-white font-bold text-xs hover:bg-[#e66a00] shadow-md shadow-orange-500/20 transition">
             Browse all products <i className="fa-solid fa-arrow-right" />
           </a>
         </div>
@@ -729,51 +633,53 @@ function CartDrawer({ open, onClose, cart, onQty, onRemove, onCheckout }) {
 
   return (
     <>
-      {open && <div className="fixed inset-0 bg-[#0b1c30]/50 z-[90]" onClick={onClose} />}
+      {open && <div className="fixed inset-0 bg-black/60 z-[90]" onClick={onClose} />}
       <aside
-        className={`fixed top-0 right-0 bottom-0 w-[400px] max-w-full bg-white z-[95] shadow-2xl flex flex-col transition-transform duration-300 ${
+        className={`fixed top-0 right-0 bottom-0 w-[400px] max-w-full bg-[#0b1528] text-white z-[95] shadow-2xl flex flex-col transition-transform duration-300 border-l border-white/10 ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="px-5 py-5 border-b border-slate-200 flex justify-between items-center">
-          <h3 className="text-base font-extrabold text-[#0b1c30] flex items-center gap-2">
+        <div className="px-5 py-5 border-b border-white/10 flex justify-between items-center">
+          <h3 className="text-base font-extrabold flex items-center gap-2">
             <i className="fa-solid fa-bag-shopping text-[#ff7a00]" /> Your Cart
           </h3>
-          <button onClick={onClose} className="w-9 h-9 rounded-full bg-slate-50 text-slate-500 grid place-items-center hover:bg-slate-200 transition">
+          <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/5 text-slate-400 grid place-items-center hover:bg-white/10 hover:text-white transition">
             <i className="fa-solid fa-xmark" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-5">
           {cart.length === 0 ? (
-            <div className="text-center py-16 text-slate-500 text-sm">
-              <i className="fa-solid fa-bag-shopping text-3xl mb-3 block text-slate-300" />
-              Your cart is empty.<br />Add something you like!
+            <div className="text-center py-16 text-slate-400 text-sm">
+              <i className="fa-solid fa-bag-shopping text-3xl mb-3 block text-slate-600" />
+              Your cart is empty.
+              <br />
+              Add something you like!
             </div>
           ) : (
             cart.map((i) => (
-              <div key={i.id} className="flex gap-3 py-3 border-b border-dashed border-slate-200 last:border-b-0">
+              <div key={i.id} className="flex gap-3 py-3 border-b border-dashed border-white/10 last:border-b-0">
                 <img src={i.img} alt="" className="w-16 h-16 rounded-lg object-cover flex-shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <b className="block text-sm font-bold text-[#0b1c30] mb-0.5">{i.name}</b>
-                  <span className="text-xs font-bold text-[#16a34a]">{money(i.price)}</span>
+                  <b className="block text-sm font-bold mb-0.5">{i.name}</b>
+                  <span className="text-xs font-bold text-[#4ade80]">{money(i.price)}</span>
                   <div className="flex items-center gap-2 mt-1.5">
-                    <button onClick={() => onQty(i.id, -1)} className="w-6 h-6 rounded bg-slate-100 border border-slate-200 text-[#0b1c30] font-bold text-sm grid place-items-center hover:bg-slate-200">−</button>
+                    <button onClick={() => onQty(i.id, -1)} className="w-6 h-6 rounded bg-white/10 border border-white/15 font-bold text-sm grid place-items-center hover:bg-white/20">−</button>
                     <span className="text-xs font-bold w-4 text-center">{i.qty}</span>
-                    <button onClick={() => onQty(i.id, 1)} className="w-6 h-6 rounded bg-slate-100 border border-slate-200 text-[#0b1c30] font-bold text-sm grid place-items-center hover:bg-slate-200">+</button>
-                    <button onClick={() => onRemove(i.id)} className="ml-auto text-xs font-semibold text-rose-600 hover:underline">Remove</button>
+                    <button onClick={() => onQty(i.id, 1)} className="w-6 h-6 rounded bg-white/10 border border-white/15 font-bold text-sm grid place-items-center hover:bg-white/20">+</button>
+                    <button onClick={() => onRemove(i.id)} className="ml-auto text-xs font-semibold text-rose-400 hover:underline">Remove</button>
                   </div>
                 </div>
               </div>
             ))
           )}
         </div>
-        <div className="px-5 py-5 border-t border-slate-200 bg-slate-50">
+        <div className="px-5 py-5 border-t border-white/10 bg-[#07101c]">
           {cart.length > 0 && (
             <div className="text-sm mb-3">
-              <div className="flex justify-between py-1 text-slate-500"><span>Subtotal</span><span>{money(subtotal)}</span></div>
-              <div className="flex justify-between py-1 text-slate-500"><span>Seller keeps (80%)</span><span className="text-[#16a34a] font-bold">{money(sellerCut)}</span></div>
-              <div className="flex justify-between py-1 text-slate-500"><span>Platform fee (20%)</span><span>{money(platformCut)}</span></div>
-              <div className="flex justify-between py-2 mt-1 border-t border-slate-200 text-[#0b1c30] font-extrabold text-base"><span>Total</span><span>{money(subtotal)}</span></div>
+              <div className="flex justify-between py-1 text-slate-400"><span>Subtotal</span><span>{money(subtotal)}</span></div>
+              <div className="flex justify-between py-1 text-slate-400"><span>Seller keeps (80%)</span><span className="text-[#4ade80] font-bold">{money(sellerCut)}</span></div>
+              <div className="flex justify-between py-1 text-slate-400"><span>Platform fee (20%)</span><span>{money(platformCut)}</span></div>
+              <div className="flex justify-between py-2 mt-1 border-t border-white/10 font-extrabold text-base"><span>Total</span><span>{money(subtotal)}</span></div>
             </div>
           )}
           <button
@@ -782,8 +688,8 @@ function CartDrawer({ open, onClose, cart, onQty, onRemove, onCheckout }) {
           >
             <i className="fa-solid fa-bolt" /> Checkout (demo)
           </button>
-          <p className="text-[0.7rem] text-slate-500 text-center mt-2.5">
-            Sellers keep 80% — SmartPick takes 20% on each sale.
+          <p className="text-[0.7rem] text-slate-400 text-center mt-2.5">
+            Demo cart — Sellers keep 80% on each sale.
           </p>
         </div>
       </aside>
@@ -791,71 +697,105 @@ function CartDrawer({ open, onClose, cart, onQty, onRemove, onCheckout }) {
   );
 }
 
-/* ================= CTA ================= */
-function CTABand({ onGoSignup }) {
-  return (
-    <section id="cta" className="py-16 bg-[#fbfaf8]">
-      <div className="max-w-6xl mx-auto px-6">
-        <div className="bg-[#0b1c30] text-white rounded-3xl p-10 flex flex-wrap justify-between items-center gap-6 shadow-xl">
-          <div>
-            <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-1">
-              Are you interested in becoming a SmartPick Affiliate Marketer?
-            </h2>
-            <p className="text-slate-300 text-sm">Start with a free account and your first course today.</p>
-          </div>
-          <button
-            onClick={onGoSignup}
-            className="px-7 py-3.5 rounded-full bg-[#ff7a00] text-white font-bold text-sm hover:bg-[#e66a00] transition shadow-lg shadow-orange-500/25 inline-flex items-center gap-2"
-          >
-            <i className="fa-solid fa-rocket" /> Get Started
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}
+/* ================= CENTNRE-STYLE DARK FOOTER + CREATOR HANDLE CTA (Screenshot 5) ================= */
+function Footer({ onGoSignup }) {
+  const [handle, setHandle] = useState("");
 
-/* ================= FOOTER ================= */
-function Footer() {
   return (
-    <footer className="bg-slate-100 border-t border-slate-200 pt-12 pb-8 text-sm text-slate-500">
-      <div className="max-w-6xl mx-auto px-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-7">
-          <div>
-            <Brand />
-            <p className="text-xs leading-relaxed max-w-[260px] mt-2">
-              SmartPick — a simple, trusted hub for affiliate marketing. Learn, promote, earn.
-            </p>
+    <footer className="bg-[#0a0a0a] text-slate-400 border-t border-white/10">
+      {/* Top CTA block: "Your creative career on the internet starts here." */}
+      <div className="max-w-4xl mx-auto px-6 pt-20 pb-16 text-center">
+        <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.12] mb-8">
+          Your creative career on the
+          <br />
+          internet starts here.
+        </h2>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onGoSignup();
+          }}
+          className="max-w-md mx-auto flex items-center justify-center gap-2"
+        >
+          <div className="flex-1 bg-white rounded-xl h-12 px-4 flex items-center text-[#0b1c30]">
+            <span className="text-slate-500 text-sm font-medium select-none mr-1">
+              smartpick.com/
+            </span>
+            <input
+              type="text"
+              value={handle}
+              onChange={(e) => setHandle(e.target.value)}
+              placeholder="@username"
+              className="flex-1 bg-transparent text-sm font-semibold text-[#0b1c30] placeholder:text-slate-400 focus:outline-none"
+            />
           </div>
+
+          {/* Rainbow glowing arrow button like Centnre */}
+          <button
+            type="submit"
+            aria-label="Claim handle"
+            className="w-12 h-12 rounded-xl p-[2px] bg-gradient-to-br from-[#38bdf8] via-[#a855f7] to-[#facc15] hover:scale-105 transition shadow-lg flex-shrink-0"
+          >
+            <span className="w-full h-full rounded-[10px] bg-[#0a0a0a] text-white grid place-items-center text-lg font-bold">
+              →
+            </span>
+          </button>
+        </form>
+      </div>
+
+      {/* 5-column Centnre footer links */}
+      <div className="border-t border-white/10">
+        <div className="max-w-6xl mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-5 gap-8 text-xs">
           <div>
-            <h4 className="text-[#0b1c30] font-bold text-sm mb-3">Courses</h4>
-            <a href="#" className="block mb-2 hover:text-[#ff7a00]">Foundations</a>
-            <a href="#" className="block mb-2 hover:text-[#ff7a00]">Traffic</a>
-            <a href="#" className="block mb-2 hover:text-[#ff7a00]">Analytics</a>
-            <a href="#" className="block mb-2 hover:text-[#ff7a00]">Email</a>
+            <h4 className="text-white font-extrabold text-sm mb-4">Policy</h4>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Terms</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Privacy</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Cookies</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Guidelines</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">DMCA</a>
           </div>
+
           <div>
-            <h4 className="text-[#0b1c30] font-bold text-sm mb-3">Products</h4>
-            <a href="#" className="block mb-2 hover:text-[#ff7a00]">Checklists</a>
-            <a href="#" className="block mb-2 hover:text-[#ff7a00]">Templates</a>
-            <a href="#" className="block mb-2 hover:text-[#ff7a00]">Trackers</a>
-            <a href="#" className="block mb-2 hover:text-[#ff7a00]">Scripts</a>
+            <h4 className="text-white font-extrabold text-sm mb-4">Resources</h4>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Help</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">FAQ</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Content Guidelines</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Links & Resources</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Brand Assets</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Why SmartPick?</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Blog</a>
           </div>
+
           <div>
-            <h4 className="text-[#0b1c30] font-bold text-sm mb-3">Support</h4>
-            <a href="#" className="block mb-2 hover:text-[#ff7a00]">Contact</a>
-            <a href="#" className="block mb-2 hover:text-[#ff7a00]">FAQs</a>
-            <a href="#" className="block mb-2 hover:text-[#ff7a00]">Terms</a>
-            <a href="#" className="block mb-2 hover:text-[#ff7a00]">Privacy</a>
+            <h4 className="text-white font-extrabold text-sm mb-4">Contact</h4>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Help & Support</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Report Abuse</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">DMCA Takedown</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Get your page verified</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Privacy Policy</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Press</a>
+          </div>
+
+          <div>
+            <h4 className="text-white font-extrabold text-sm mb-4">Pricing</h4>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Free</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Earnings fee</a>
+          </div>
+
+          <div>
+            <h4 className="text-white font-extrabold text-sm mb-4">Find Us</h4>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Twitter</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Instagram</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Discord</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">SmartPick</a>
+            <a href="#" className="block mb-2.5 hover:text-white transition">Trustpilot</a>
           </div>
         </div>
-        <div className="border-t border-slate-200 pt-5 flex flex-wrap justify-between text-xs">
+
+        <div className="border-t border-white/10 py-5 px-6 text-center text-[11px] text-slate-500 flex flex-wrap justify-between max-w-6xl mx-auto gap-2">
           <span>© 2025 SmartPick. All rights reserved.</span>
           <span>Built for Nigerian creators 🇳🇬</span>
-        </div>
-        <div className="mt-4 bg-white border border-slate-200 rounded-xl px-4 py-3 flex gap-2.5 items-start text-xs">
-          <i className="fa-solid fa-circle-info text-[#ff7a00] mt-0.5" />
-          <span><strong>Affiliate disclosure:</strong> SmartPick may earn a commission when you buy through our links, at no extra cost to you.</span>
         </div>
       </div>
     </footer>
@@ -866,30 +806,31 @@ function Footer() {
 function Toast({ message }) {
   return (
     <div
-      className={`fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#0b1c30] text-white px-5 py-3 rounded-full text-sm font-semibold shadow-2xl z-[200] transition-all duration-300 flex items-center gap-2 ${
+      className={`fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#0b1c30] border border-white/15 text-white px-5 py-3 rounded-full text-sm font-semibold shadow-2xl z-[200] transition-all duration-300 flex items-center gap-2 ${
         message ? "translate-y-0 opacity-100" : "translate-y-32 opacity-0 pointer-events-none"
       }`}
     >
-      <i className="fa-solid fa-circle-check text-[#16a34a]" /> {message}
+      <i className="fa-solid fa-circle-check text-[#4ade80]" /> {message}
     </div>
   );
 }
 
 /* ================= APP ================= */
 export default function App() {
-  // "home" | "login" | "signup" | "dashboard"
   const [view, setView] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [activeCategory, setActiveCategory] = useState("all");
   const [authReady, setAuthReady] = useState(false);
-
   const [user, setUser] = useState(null);
 
   const [cart, setCart] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("sp_cart") || "[]"); }
-    catch { return []; }
+    try {
+      return JSON.parse(localStorage.getItem("sp_cart") || "[]");
+    } catch {
+      return [];
+    }
   });
 
   /* ---------- SUPABASE AUTH SESSION ---------- */
@@ -919,7 +860,6 @@ export default function App() {
           email: u.email,
           role: u.user_metadata?.role || "seller",
         });
-        // After Google redirect, go straight to dashboard if they were logging in
         setView((v) => (v === "login" || v === "signup" ? "dashboard" : v));
       } else {
         setUser(null);
@@ -932,12 +872,16 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => { localStorage.setItem("sp_cart", JSON.stringify(cart)); }, [cart]);
+  useEffect(() => {
+    localStorage.setItem("sp_cart", JSON.stringify(cart));
+  }, [cart]);
 
   useEffect(() => {
     const locked = menuOpen || cartOpen;
     document.body.style.overflow = locked ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
+    return () => {
+      document.body.style.overflow = "";
+    };
   }, [menuOpen, cartOpen]);
 
   useEffect(() => {
@@ -961,7 +905,7 @@ export default function App() {
     if (!product) return;
     setCart((prev) => {
       const found = prev.find((i) => i.id === id);
-      if (found) return prev.map((i) => i.id === id ? { ...i, qty: i.qty + 1 } : i);
+      if (found) return prev.map((i) => (i.id === id ? { ...i, qty: i.qty + 1 } : i));
       return [...prev, { id, name: product.name, price: product.price, img: product.img, qty: 1 }];
     });
     fireToast(`Added "${product.name}" to cart`);
@@ -969,14 +913,19 @@ export default function App() {
 
   const changeQty = (id, delta) => {
     setCart((prev) =>
-      prev.map((i) => i.id === id ? { ...i, qty: i.qty + delta } : i).filter((i) => i.qty > 0)
+      prev
+        .map((i) => (i.id === id ? { ...i, qty: i.qty + delta } : i))
+        .filter((i) => i.qty > 0)
     );
   };
 
   const removeFromCart = (id) => setCart((prev) => prev.filter((i) => i.id !== id));
 
   const checkout = () => {
-    if (!cart.length) { fireToast("Your cart is empty"); return; }
+    if (!cart.length) {
+      fireToast("Your cart is empty");
+      return;
+    }
     const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
     setCart([]);
     setCartOpen(false);
@@ -1019,7 +968,7 @@ export default function App() {
     );
   }
 
-  /* ================= FULL-PAGE REAL DASHBOARD VIEW ================= */
+  /* ================= FULL-PAGE DASHBOARD VIEW ================= */
   if (view === "dashboard") {
     if (!user) {
       return (
@@ -1035,11 +984,7 @@ export default function App() {
     }
     return (
       <>
-        <Dashboard
-          user={user}
-          onBack={() => setView("home")}
-          onLogout={handleLogout}
-        />
+        <Dashboard user={user} onBack={() => setView("home")} onLogout={handleLogout} />
         <Toast message={toast} />
       </>
     );
@@ -1072,23 +1017,31 @@ export default function App() {
       />
 
       <main>
+        {/* 1. Sky-blue cloud hero with floating cards */}
         <HeroSection
           onGoSignup={() => setView("signup")}
-          onGoDashboard={goDashboard}
+          onGoLogin={() => setView("login")}
         />
-        <BentoStats />
+
+        {/* 2. Slight-dark "Our Courses" section replacing white "Learn the skills that actually pay" */}
         <Courses
           onAddToCart={addToCart}
           activeCategory={activeCategory}
           setActiveCategory={setActiveCategory}
         />
-        <HowItWorks onGoSignup={() => setView("signup")} />
-        <Resources />
-        <ProductStrip onAddToCart={addToCart} />
-        <CTABand onGoSignup={() => setView("signup")} />
-      </main>
 
-      <Footer />
+        {/* 3. Peak UI 3-step onboarding / sign-in section */}
+        <HowItWorks onGoSignup={() => setView("signup")} />
+
+        {/* 4. Resources */}
+        <Resources />
+
+        {/* 5. Product strip */}
+        <ProductStrip onAddToCart={addToCart} />
+
+        {/* 6. Centnre-style dark CTA + 5-column Footer */}
+        <Footer onGoSignup={() => setView("signup")} />
+      </main>
 
       <CartDrawer
         open={cartOpen}
