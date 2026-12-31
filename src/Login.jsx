@@ -1,12 +1,17 @@
+// ==================== Login.jsx ====================
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabaseClient";
 
-/* Your colours. For the maroon theme use "#5c0a1f" and "#b3123f" */
 const DARK = "#001b44";
 const ACCENT = "#ff7a00";
 
 const INPUT =
   "w-full h-11 px-3 rounded-md border border-slate-300 bg-white text-base sm:text-sm font-normal focus:outline-none focus:border-slate-500 focus:ring-4 focus:ring-slate-500/10";
+
+const GRADIENT_BTN =
+  "sp-grad-btn relative overflow-hidden rounded-full bg-white/90 backdrop-blur-md border border-white/70 shadow-[0_8px_30px_rgba(0,0,0,0.10)] text-slate-800 font-semibold transition-all duration-300 hover:shadow-[0_12px_40px_rgba(0,0,0,0.16)] hover:scale-[1.02] active:scale-[0.98]";
+const GRADIENT_BTN_GLOW =
+  "sp-grad-glow pointer-events-none absolute inset-0 opacity-70";
 
 function Input({ label, children, ...props }) {
   return (
@@ -20,11 +25,22 @@ function Input({ label, children, ...props }) {
   );
 }
 
-const TILES = [
-  ["fa-book-open", "E-book", "bg-purple-50"],
-  ["fa-graduation-cap", "Course", "bg-cyan-50"],
-  ["fa-file-lines", "Template", "bg-amber-50"],
-  ["fa-headset", "Coaching", "bg-green-50"],
+const PRODUCTS = [
+  { name: "Milk and Honey by Rupi Kaur [eBook]", price: "₦4,500.00", icon: "fa-book-open", bg: "bg-purple-50" },
+  { name: "Course", price: "₦30,000.00", icon: "fa-graduation-cap", bg: "bg-cyan-50" },
+  { name: "Subscription", price: "₦42,000.00", icon: "fa-repeat", bg: "bg-amber-50" },
+  { name: "Coaching service", price: "₦25,000.00", icon: "fa-star", bg: "bg-rose-50" },
+  { name: "Good Vibes Tee", price: "₦12,000.00", icon: "fa-shirt", bg: "bg-emerald-50" },
+  { name: "Event Ticket", price: "₦8,500.00", icon: "fa-ticket", bg: "bg-sky-50" },
+];
+
+const CURRENCIES = [["🇺🇸", "USD"], ["🇬🇭", "GHS"], ["🇰🇪", "KES"], ["🇬🇧", "GBP"]];
+
+const SLIDE_VARIANTS = [
+  { overlay: "sell-currencies" },
+  { overlay: "create-pages" },
+  { overlay: "digital-products" },
+  { overlay: "stats" },
 ];
 
 function Banner() {
@@ -42,36 +58,128 @@ function Banner() {
 }
 
 function Showcase() {
-  const card = "sp-float absolute bg-white text-[#0b1c30] rounded-md shadow-xl px-4 py-3 text-sm font-semibold";
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setTimeout(() => setActive((a) => (a + 1) % SLIDE_VARIANTS.length), 5000);
+    return () => clearTimeout(timer);
+  }, [active]);
+
+  const card = "sp-float absolute bg-white text-[#0b1c30] rounded-lg shadow-[0_18px_45px_rgba(0,0,0,0.22)] px-4 py-3 text-sm";
+  const v = SLIDE_VARIANTS[active];
+
   return (
-    <aside aria-hidden="true" className="hidden lg:flex sticky top-0 h-screen flex-col items-center justify-center overflow-hidden text-white px-10" style={{ backgroundColor: DARK }}>
-      <h2 className="text-3xl font-bold text-center">Sell what you know.</h2>
-      <p className="text-slate-300 text-center mt-2 mb-14 max-w-sm">Courses, e-books, templates and services in one store.</p>
-      <div className="relative w-full max-w-md">
-        <div className="bg-white text-[#0b1c30] rounded-md p-4 shadow-2xl">
-          <p className="font-extrabold mb-3">Demo Store</p>
-          <div className="grid grid-cols-2 gap-3">
-            {TILES.map(([icon, name, bg]) => (
-              <div key={name}>
-                <div className={`${bg} h-24 rounded grid place-items-center text-2xl`}>
-                  <i className={`fa-solid ${icon}`} />
+    <aside
+      aria-hidden="true"
+      className="hidden lg:flex sticky top-0 h-screen flex-col items-center justify-center overflow-hidden text-white px-8"
+      style={{
+        backgroundColor: DARK,
+        backgroundImage: `radial-gradient(circle at 15% 15%, ${ACCENT}22, transparent 40%), radial-gradient(circle at 85% 85%, #38bdf822, transparent 40%)`,
+      }}
+    >
+      <p className="text-center text-sm text-white/70 mb-8 max-w-md">
+        product or service anywhere in the world seamlessly.
+      </p>
+
+      <div className="relative w-full max-w-[560px]">
+        <div className={`${card} -top-14 left-2 z-20`}>
+          <p className="text-lg font-extrabold" style={{ color: ACCENT }}>$6,000,000</p>
+          <p className="text-xs text-slate-600">paid to creators</p>
+        </div>
+        <div className={`${card} -top-10 right-0 z-20`}>
+          <p className="text-xs text-slate-600">Only <b style={{ color: ACCENT }}>3 min</b> to</p>
+          <p className="text-xs text-slate-600">setup a store</p>
+        </div>
+
+        <div className="relative z-10 bg-white text-[#0b1c30] rounded-2xl shadow-[0_30px_80px_rgba(0,0,0,0.35)] p-5">
+          <div className="flex items-center justify-between gap-3 mb-5">
+            <span className="font-extrabold text-lg">Smart<span style={{ color: ACCENT }}>Pick</span></span>
+            <div className="flex-1 h-9 rounded-full bg-slate-100 flex items-center px-3 gap-2 text-xs text-slate-400">
+              <i className="fa-solid fa-magnifying-glass" />
+              Search for a product
+            </div>
+            <div className="relative">
+              <div className="h-9 px-3 rounded-full bg-slate-100 flex items-center gap-2 text-xs font-bold">
+                <span>🇳🇬</span> NGN <i className="fa-solid fa-chevron-down text-[10px]" />
+              </div>
+              <div className="absolute right-0 mt-2 w-28 bg-white rounded-lg shadow-xl border border-slate-100 p-2 space-y-1.5 text-xs z-30">
+                {CURRENCIES.map(([flag, code]) => (
+                  <div key={code} className="flex items-center gap-2">
+                    <span>{flag}</span> {code}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 mb-5">
+            <div className="w-11 h-11 rounded-full grid place-items-center text-white font-bold" style={{ backgroundColor: DARK }}>
+              S
+            </div>
+            <div>
+              <p className="font-extrabold">Demo Store</p>
+              <p className="text-[11px] text-slate-500">You can sell anything and everything with SmartPick</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            {PRODUCTS.map((p) => (
+              <div key={p.name}>
+                <div className={`${p.bg} h-20 rounded-xl grid place-items-center text-2xl text-slate-700`}>
+                  <i className={`fa-solid ${p.icon}`} />
                 </div>
-                <p className="text-xs mt-1">{name}</p>
+                <p className="text-[11px] font-medium mt-1.5 leading-tight line-clamp-2">{p.name}</p>
+                <p className="text-[11px] font-extrabold mt-0.5">{p.price}</p>
               </div>
             ))}
           </div>
         </div>
-        <div className={`${card} -top-8 -left-4`}><b style={{ color: ACCENT }}>80%</b> goes to you</div>
-        <div className={`${card} -top-10 -right-2`} style={{ animationDelay: "-2s" }}>No monthly fee</div>
-        <div className={`${card} -bottom-6 left-1/4`} style={{ animationDelay: "-3s" }}>
-          <i className="fa-solid fa-link mr-2" style={{ color: ACCENT }} />One link to share
-        </div>
+
+        {v.overlay === "sell-currencies" && (
+          <div className={`${card} -bottom-12 left-0 z-20 max-w-[190px]`}>
+            <p className="text-xs font-bold mb-2">Sell in 11 currencies</p>
+            <div className="grid grid-cols-4 gap-1 text-base">
+              {["🇳🇬","🇬🇭","🇰🇪","🇺🇸","🇬🇧","🇿🇦","🇪🇬","🇹🇿"].map((f, i) => <span key={i}>{f}</span>)}
+            </div>
+          </div>
+        )}
+        {v.overlay === "create-pages" && (
+          <div className={`${card} top-1/2 -right-4 z-20 max-w-[190px]`}>
+            <p className="text-xs font-bold">
+              <i className="fa-solid fa-pen mr-2" style={{ color: ACCENT }} />
+              Create beautiful sales &amp; landing pages
+            </p>
+          </div>
+        )}
+        {v.overlay === "digital-products" && (
+          <div className={`${card} -bottom-10 right-16 z-20 max-w-[170px]`}>
+            <p className="text-xs font-bold">Sell and buy all kind of digital product</p>
+          </div>
+        )}
+        {v.overlay === "stats" && (
+          <div className={`${card} -bottom-10 left-1/4 z-20`}>
+            <p className="text-xs font-bold"><b style={{ color: ACCENT }}>80%</b> goes to you</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">No monthly fee</p>
+          </div>
+        )}
+      </div>
+
+      <div className="flex gap-2 mt-8">
+        {SLIDE_VARIANTS.map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => setActive(i)}
+            aria-label={`Slide ${i + 1}`}
+            className={`h-2 rounded-full transition-all ${i === active ? "w-8 bg-white" : "w-2 bg-white/30"}`}
+          />
+        ))}
       </div>
     </aside>
   );
 }
 
-/* Bot protection: add VITE_TURNSTILE_SITE_KEY to .env to switch it on */
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
 function Captcha({ onToken }) {
@@ -110,6 +218,15 @@ export default function Login({
   onBack,
 }) {
   const [mode, setMode] = useState(initialMode);
+
+  // ✅ FIX: keep `mode` in sync when the router changes `initialMode`.
+  // useState only reads its initial value on first mount; without this,
+  // a late-arriving auth session (or a /login → /reset navigation) leaves
+  // the form stuck in the previous mode.
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
   const [agreed, setAgreed] = useState(false);
   const [form, setForm] = useState({
     email: initialEmail,
@@ -119,7 +236,8 @@ export default function Login({
     lastName: "",
     storeName: initialHandle,
   });
-  const [show, setShow] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
@@ -127,11 +245,14 @@ export default function Login({
   const forgot = mode === "forgot";
   const reset = mode === "reset";
   const finishing = mode === "finish";
+  const otp = mode === "otp";
   const details = signup || finishing;
   const [token, setToken] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [canResend, setCanResend] = useState(false);
-  const useCaptcha = Boolean(SITE_KEY) && !reset && !finishing;
+  const useCaptcha = Boolean(SITE_KEY) && !reset && !finishing && !otp;
 
   const bind = (key) => ({
     value: form[key],
@@ -155,13 +276,15 @@ export default function Login({
   const matches = form.password === form.confirm;
   const fullName = `${form.firstName.trim()} ${form.lastName.trim()}`.trim();
   const detailsOk = Boolean(form.firstName.trim() && form.lastName.trim() && slug.length >= 3 && slug.length <= 30);
-  const ready = finishing
-    ? detailsOk && agreed
-    : forgot
-      ? emailOk
-      : reset
-        ? passwordOk && matches
-        : emailOk && passwordOk && (!signup || (detailsOk && matches && agreed));
+  const ready = otp
+    ? emailOk && otpCode.length === 6
+    : finishing
+      ? detailsOk && agreed
+      : forgot
+        ? emailOk
+        : reset
+          ? passwordOk && matches
+          : emailOk && passwordOk && (!signup || (detailsOk && matches && agreed));
   const steps = [detailsOk, emailOk && passwordOk && matches, ready];
 
   useEffect(() => {
@@ -188,12 +311,20 @@ export default function Login({
     setCanResend(false);
     setError("");
     setInfo("");
+    setOtpCode("");
+    setOtpSent(false);
     setForm((f) => ({ ...f, password: "", confirm: "" }));
+    setShowPassword(false);
+    setShowConfirm(false);
   };
 
   async function handleGoogle() {
     setError("");
     setLoading(true);
+    // NOTE: after Google returns, onAuthStateChange fires with a user that
+    // has no store_name. App.jsx's needsStoreSetup guard then routes to
+    // /login?mode=finish, and the mode-sync effect above puts this form
+    // into "finish" mode. Without that effect, the guard silently fails.
     const { error: err } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: window.location.origin },
@@ -210,6 +341,12 @@ export default function Login({
   }
 
   function problem() {
+    if (otp) {
+      if (!emailOk) return "Please enter a valid email address.";
+      if (!otpSent) return "Please request a code first.";
+      if (otpCode.length !== 6) return "Enter the 6-digit code.";
+      return "";
+    }
     if (!reset && !finishing && !emailOk) return "Please enter a valid email address.";
     if (!forgot && !finishing && !passwordOk) return signup || reset ? "Your password doesn’t meet all the rules yet." : "Password must be at least 6 characters.";
     if (details) {
@@ -220,6 +357,26 @@ export default function Login({
     if ((signup || reset) && !matches) return "Passwords do not match.";
     if (useCaptcha && !token) return "Please complete the security check.";
     return "";
+  }
+
+  async function sendOtp() {
+    setError("");
+    setInfo("");
+    if (!emailOk) return setError("Please enter a valid email address.");
+    setLoading(true);
+    try {
+      const { error: err } = await supabase.auth.signInWithOtp({
+        email: form.email.trim().toLowerCase(),
+        options: { shouldCreateUser: false },
+      });
+      if (err) throw err;
+      setOtpSent(true);
+      setInfo("A 6-digit code has been sent to your email. Check your inbox and spam.");
+    } catch (err) {
+      setError(err.message || "Could not send code. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleSubmit(e) {
@@ -234,8 +391,22 @@ export default function Login({
     const profile = { full_name: fullName, store_name: slug, terms_accepted_at: new Date().toISOString() };
     setLoading(true);
     try {
+      if (otp) {
+        const { data, error: err } = await supabase.auth.verifyOtp({
+          email,
+          token: otpCode,
+          type: "email",
+        });
+        if (err) throw err;
+        finish(data.user);
+        return;
+      }
       if (details) {
-        const { data: taken } = await supabase.rpc("store_name_taken", { name: slug });
+        // ✅ FIX: fail closed if the RPC itself errors. Previously a
+        // permission error returned data=null and the "taken" check
+        // silently passed, letting duplicate handles through.
+        const { data: taken, error: rpcErr } = await supabase.rpc("store_name_taken", { name: slug });
+        if (rpcErr) throw rpcErr;
         if (taken) throw new Error("That store name is taken. Try another.");
       }
       if (forgot) {
@@ -250,6 +421,9 @@ export default function Login({
           reset ? { password: form.password } : { data: { ...profile, role: "seller" } }
         );
         if (err) throw err;
+        // The router now owns the URL; this replaceState is a harmless
+        // no-op on /reset but kept for safety if Login is ever mounted
+        // outside the router.
         if (reset) window.history.replaceState({}, "", window.location.pathname);
         finish(data.user);
       } else {
@@ -294,20 +468,65 @@ export default function Login({
     newCaptcha();
   }
 
-  const eye = (
-    <button type="button" onClick={() => setShow(!show)} className="absolute right-0 top-0 h-11 px-3 text-sm text-slate-800">
-      {show ? "Hide" : "Show"}
+  const eye = (shown, toggle) => (
+    <button type="button" onClick={toggle} className="absolute right-0 top-0 h-11 px-3 text-sm text-slate-800">
+      {shown ? "Hide" : "Show"}
     </button>
   );
-  const title = signup ? "Create your SmartPick account" : forgot ? "Forgot password?" : reset ? "Set a new password" : finishing ? "Finish your store" : "Welcome back";
+  const title = otp
+    ? "Log in with a code"
+    : signup
+      ? "Create your SmartPick account"
+      : forgot
+        ? "Forgot password?"
+        : reset
+          ? "Set a new password"
+          : finishing
+            ? "Finish your store"
+            : "Welcome back";
+
+  const btnLabel = loading ? (
+    <span className="flex justify-center gap-1.5">
+      <span className="sr-only">Please wait</span>
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="sp-dot w-2 h-2 rounded-full bg-slate-700" style={{ animationDelay: `${i * 0.15}s` }} />
+      ))}
+    </span>
+  ) : otp
+    ? otpSent
+      ? "Verify code"
+      : "Send code"
+    : signup
+      ? "Create account"
+      : forgot
+        ? "Send reset link"
+        : reset
+          ? "Save password"
+          : finishing
+            ? "Create my store"
+            : "Log in";
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-white text-[#0b1c30]">
-      <style>{`.sp-dot{animation:sp-blink 1s ease-in-out infinite}@keyframes sp-blink{50%{opacity:.3;translate:0 -3px}}.sp-float{animation:sp-float 5s ease-in-out infinite}@keyframes sp-float{50%{translate:0 -8px}}@media (prefers-reduced-motion:reduce){.sp-dot,.sp-float{animation:none}}`}</style>
+    <div className="min-h-screen grid lg:grid-cols-2 bg-slate-50 text-[#0b1c30]">
+      <style>{`
+        .sp-dot{animation:sp-blink 1s ease-in-out infinite}
+        @keyframes sp-blink{50%{opacity:.3;translate:0 -3px}}
+        .sp-float{animation:sp-float 5s ease-in-out infinite}
+        @keyframes sp-float{50%{translate:0 -8px}}
+        .sp-grad-btn{isolation:isolate}
+        .sp-grad-glow{
+          background:linear-gradient(115deg,#ffb35c 0%,#ff7a00 45%,#ffb35c 100%);
+          background-size:220% 220%;
+          animation:sp-flow 6s linear infinite;
+          filter:blur(6px);
+        }
+        @keyframes sp-flow{0%{background-position:0% 50%}100%{background-position:220% 50%}}
+        @media (prefers-reduced-motion:reduce){.sp-dot,.sp-float,.sp-grad-glow{animation:none}}
+      `}</style>
 
-      <main className="min-w-0">
+      <main className="min-w-0 relative">
         <Banner />
-        <div className="w-full max-w-[484px] mx-auto px-5 sm:px-0 py-8 space-y-5">
+        <div className="relative w-full max-w-[484px] mx-auto px-5 sm:px-0 py-8 space-y-5">
           <button type="button" onClick={onBack} title={finishing ? "Log out" : "Home"} className="flex items-center gap-2 mx-auto font-extrabold text-lg">
             <img src="/favicon.png" alt="" className="w-8 h-8" />
             <span>Smart<span style={{ color: ACCENT }}>Pick</span></span>
@@ -316,20 +535,35 @@ export default function Login({
           {signup && (
             <div className="grid grid-cols-3 gap-4" aria-hidden="true">
               {steps.map((done, i) => (
-                <span key={i} className="h-1 rounded-full bg-slate-100" style={done ? { backgroundColor: ACCENT } : undefined} />
+                <span key={i} className="h-1 rounded-full bg-slate-200" style={done ? { backgroundColor: ACCENT } : undefined} />
               ))}
             </div>
           )}
 
           <div className="text-center">
             <h1 className="text-xl font-extrabold">{title}</h1>
-            {(signup || mode === "login") && (
+            {(signup || mode === "login" || otp) && (
               <p className="text-sm text-slate-600 mt-2">
-                {signup ? "Already have an account? " : "New to SmartPick? "}
-                <button type="button" onClick={() => goTo(signup ? "login" : "signup")} className="font-bold" style={{ color: ACCENT }}>
-                  {signup ? "Log in" : "Create one"}
+                {signup ? "Already have an account? " : otp ? "Prefer a password? " : "New to SmartPick? "}
+                <button
+                  type="button"
+                  onClick={() => goTo(signup ? "login" : otp ? "login" : "signup")}
+                  className="font-bold"
+                  style={{ color: ACCENT }}
+                >
+                  {signup ? "Log in" : otp ? "Use password" : "Create one"}
                 </button>
               </p>
+            )}
+            {mode === "login" && (
+              <button
+                type="button"
+                onClick={() => goTo("otp")}
+                className="text-sm font-semibold mt-1"
+                style={{ color: ACCENT }}
+              >
+                Log in with a 6-digit code
+              </button>
             )}
           </div>
 
@@ -350,11 +584,22 @@ export default function Login({
             {!reset && !finishing && (
               <Input label="Email Address" type="email" autoComplete="email" placeholder="janedoe@email.com" {...bind("email")} />
             )}
-            {!forgot && !finishing && (
-              <Input label={reset ? "New password" : "Password"} type={show ? "text" : "password"} placeholder="********"
+            {!forgot && !finishing && !otp && (
+              <Input label={reset ? "New password" : "Password"} type={showPassword ? "text" : "password"} placeholder="********"
                 autoComplete={signup || reset ? "new-password" : "current-password"} {...bind("password")}>
-                {eye}
+                {eye(showPassword, () => setShowPassword(!showPassword))}
               </Input>
+            )}
+            {otp && otpSent && (
+              <Input
+                label="6-digit code"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="123456"
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              />
             )}
             {mode === "login" && (
               <button type="button" onClick={() => goTo("forgot")} className="block ml-auto text-sm text-blue-700">
@@ -371,8 +616,8 @@ export default function Login({
                     </li>
                   ))}
                 </ul>
-                <Input label="Confirm password" type={show ? "text" : "password"} placeholder="********" autoComplete="new-password" {...bind("confirm")}>
-                  {eye}
+                <Input label="Confirm password" type={showConfirm ? "text" : "password"} placeholder="********" autoComplete="new-password" {...bind("confirm")}>
+                  {eye(showConfirm, () => setShowConfirm(!showConfirm))}
                 </Input>
               </>
             )}
@@ -392,16 +637,28 @@ export default function Login({
                 Resend confirmation email
               </button>
             )}
-            <button type="submit" disabled={loading} className={`w-full h-12 rounded-md text-white font-semibold ${ready || loading ? "" : "opacity-40"}`} style={{ backgroundColor: ACCENT }}>
-              {loading ? (
-                <span className="flex justify-center gap-1.5">
-                  <span className="sr-only">Please wait</span>
-                  {[0, 1, 2].map((i) => (
-                    <span key={i} className="sp-dot w-2 h-2 rounded-full bg-white" style={{ animationDelay: `${i * 0.15}s` }} />
-                  ))}
+            {otp && !otpSent ? (
+              <button
+                type="button"
+                onClick={sendOtp}
+                disabled={loading || !emailOk}
+                className={`${GRADIENT_BTN} w-full h-12 ${emailOk ? "" : "opacity-50"}`}
+              >
+                <span className={GRADIENT_BTN_GLOW} />
+                <span className="relative z-10 flex items-center justify-center">
+                  {loading ? btnLabel : "Send code"}
                 </span>
-              ) : signup ? "Create account" : forgot ? "Send reset link" : reset ? "Save password" : finishing ? "Create my store" : "Log in"}
-            </button>
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={loading}
+                className={`${GRADIENT_BTN} w-full h-12 ${ready || loading ? "" : "opacity-50"}`}
+              >
+                <span className={GRADIENT_BTN_GLOW} />
+                <span className="relative z-10 flex items-center justify-center">{btnLabel}</span>
+              </button>
+            )}
           </form>
 
           {(signup || mode === "login") && (
@@ -409,13 +666,21 @@ export default function Login({
               <div className="flex items-center gap-3 text-xs text-slate-500">
                 <span className="flex-1 h-px bg-slate-200" /> OR <span className="flex-1 h-px bg-slate-200" />
               </div>
-              <button type="button" onClick={handleGoogle} disabled={loading} className="w-full max-w-[360px] mx-auto h-12 rounded-md border border-slate-200 shadow-sm flex items-center justify-center gap-3 text-sm disabled:opacity-60">
-                <i className="fa-brands fa-google text-[#4285f4] text-lg" /> {signup ? "Sign up" : "Log in"} with Google
+              <button
+                type="button"
+                onClick={handleGoogle}
+                disabled={loading}
+                className={`${GRADIENT_BTN} w-full max-w-[360px] mx-auto h-12 flex items-center justify-center gap-3 text-sm disabled:opacity-60`}
+              >
+                <span className={GRADIENT_BTN_GLOW} />
+                <span className="relative z-10 flex items-center gap-3">
+                  <i className="fa-brands fa-google text-[#4285f4] text-lg" /> {signup ? "Sign up" : "Log in"} with Google
+                </span>
               </button>
             </>
           )}
 
-          {(forgot || reset || finishing) && (
+          {(forgot || reset || finishing || otp) && (
             <button type="button" onClick={finishing ? onBack : () => goTo("login")} className="block mx-auto text-sm font-semibold" style={{ color: ACCENT }}>
               {finishing ? "Log out" : "Back to log in"}
             </button>
