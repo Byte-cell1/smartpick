@@ -1,3 +1,4 @@
+// ==================== App.jsx ====================
 import { useState, useEffect, useCallback, useRef } from "react";
 import Login from "./Login.jsx";
 import Dashboard from "./Dashboard.jsx";
@@ -7,6 +8,12 @@ import { supabase } from "./supabaseClient";
 const LOCALE = "en-NG";
 const money = (n) =>
   "₦" + Number(n || 0).toLocaleString(LOCALE, { maximumFractionDigits: 0 });
+
+/* Animated frosted gradient pill button — colours tied to root ACCENT (#ff7a00) */
+const GRADIENT_BTN =
+  "sp-grad-btn relative overflow-hidden rounded-full bg-white/85 backdrop-blur-md border border-white/70 shadow-[0_8px_30px_rgba(0,0,0,0.12)] text-slate-800 font-semibold transition-all duration-300 hover:shadow-[0_12px_40px_rgba(0,0,0,0.18)] hover:scale-[1.02] active:scale-[0.98]";
+const GRADIENT_BTN_GLOW =
+  "sp-grad-glow pointer-events-none absolute inset-0 opacity-80";
 
 const HERO_SLIDES = [
   {
@@ -156,15 +163,17 @@ function Brand({ dark = false }) {
   return (
     <a
       href="#top"
-      className={`flex items-center gap-2.5 font-extrabold text-lg tracking-tight flex-shrink-0 ${
-        dark ? "text-white" : "text-[#0b1c30]"
+      className={`flex items-center gap-2 font-extrabold text-xl tracking-tight flex-shrink-0 ${
+        dark ? "text-white" : "text-[#001b44]"
       }`}
     >
-      <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0b1c30] via-[#16a34a] to-[#ff7a00] text-white grid place-items-center text-sm shadow-sm floaty">
-        <i className="fa-solid fa-bolt" />
-      </span>
+      <img
+        src="/favicon.png"
+        alt=""
+        className={`w-10 h-10 object-contain ${dark ? "bg-white rounded-lg p-1" : ""}`}
+      />
       <span>
-        Smart<span className="text-[#ff7a00]">Pick</span>
+        Smart<span className="text-[#ff5c00]">Pick</span>
       </span>
     </a>
   );
@@ -269,30 +278,34 @@ function Header({
             <div className="flex items-center gap-2">
               <button
                 onClick={onGoDashboard}
-                className="hidden sm:inline-flex h-9 px-4 rounded-md border border-slate-300 text-xs font-bold text-[#0b1c30] hover:border-[#ff7a00] hover:text-[#ff7a00] transition items-center"
+                className={`${GRADIENT_BTN} hidden sm:inline-flex h-9 px-4 text-xs font-bold items-center`}
               >
-                {user.name || user.email}
+                <span className={GRADIENT_BTN_GLOW} />
+                <span className="relative z-10">{user.name || user.email}</span>
               </button>
               <button
                 onClick={onLogout}
-                className="h-9 px-4 rounded-md border border-slate-300 text-xs font-bold text-[#0b1c30] hover:border-rose-500 hover:text-rose-600 transition"
+                className={`${GRADIENT_BTN} h-9 px-4 text-xs font-bold`}
               >
-                Log out
+                <span className={GRADIENT_BTN_GLOW} />
+                <span className="relative z-10">Log out</span>
               </button>
             </div>
           ) : (
             <>
               <button
                 onClick={onGoLogin}
-                className="hidden sm:inline-flex h-9 px-5 rounded-md border border-[#0b1c30]/25 text-[#0b1c30] hover:border-[#ff7a00] hover:text-[#ff7a00] text-xs font-bold transition items-center"
+                className={`${GRADIENT_BTN} hidden sm:inline-flex h-9 px-5 text-xs font-bold items-center`}
               >
-                Log in
+                <span className={GRADIENT_BTN_GLOW} />
+                <span className="relative z-10">Log in</span>
               </button>
               <button
                 onClick={onGoSignup}
-                className="hidden sm:inline-flex h-9 px-5 rounded-md bg-[#ff7a00] hover:bg-[#e66a00] text-white text-xs font-extrabold transition shadow-sm items-center"
+                className={`${GRADIENT_BTN} hidden sm:inline-flex h-9 px-5 text-xs font-extrabold items-center`}
               >
-                Sign up
+                <span className={GRADIENT_BTN_GLOW} />
+                <span className="relative z-10">Sign up</span>
               </button>
             </>
           )}
@@ -451,19 +464,24 @@ function HeroSlider({ onGoSignup, onGoLogin }) {
                   <p className="text-white/85 text-sm md:text-[17px] leading-relaxed max-w-[480px] mb-8">
                     {s.desc}
                   </p>
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  {/* Small phone buttons matching menu button size, auto width */}
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       onClick={onGoSignup}
-                      className="w-full sm:w-auto justify-center px-6 py-2.5 sm:py-3.5 rounded-md bg-[#ff7a00] hover:bg-[#e66a00] text-white text-[13px] sm:text-sm font-bold shadow-lg shadow-orange-950/30 transition inline-flex items-center gap-2"
+                      className={`${GRADIENT_BTN} inline-flex items-center justify-center h-9 sm:h-auto px-4 sm:px-6 py-1.5 sm:py-3 text-xs sm:text-sm font-bold gap-1.5 sm:gap-2`}
                     >
-                      Get Started{" "}
-                      <i className="fa-solid fa-arrow-right text-[10px] sm:text-xs" />
+                      <span className={GRADIENT_BTN_GLOW} />
+                      <span className="relative z-10 inline-flex items-center gap-1.5 sm:gap-2">
+                        Get Started{" "}
+                        <i className="fa-solid fa-arrow-right text-[9px] sm:text-xs" />
+                      </span>
                     </button>
                     <button
                       onClick={onGoLogin}
-                      className="w-full sm:w-auto justify-center px-6 py-2.5 sm:py-3.5 rounded-md border border-white/30 bg-white/[0.04] hover:bg-white/10 text-white text-[13px] sm:text-sm font-bold transition"
+                      className={`${GRADIENT_BTN} inline-flex items-center justify-center h-9 sm:h-auto px-4 sm:px-6 py-1.5 sm:py-3 text-xs sm:text-sm font-bold`}
                     >
-                      Log in
+                      <span className={GRADIENT_BTN_GLOW} />
+                      <span className="relative z-10">Log in</span>
                     </button>
                   </div>
                 </div>
@@ -542,9 +560,10 @@ function EmailOverlapCard({ onGoSignup, onLeadCaptured, onGoStorefront }) {
           />
           <button
             type="submit"
-            className="w-full sm:w-auto min-h-[48px] px-8 py-3 rounded-md bg-[#ff7a00] hover:bg-[#e66a00] text-white text-sm font-extrabold transition shadow-sm whitespace-nowrap"
+            className={`${GRADIENT_BTN} w-full sm:w-auto h-10 sm:h-auto min-h-[40px] sm:min-h-[48px] px-6 sm:px-8 py-2 sm:py-3 text-xs sm:text-sm font-extrabold whitespace-nowrap`}
           >
-            Start free →
+            <span className={GRADIENT_BTN_GLOW} />
+            <span className="relative z-10">Start free →</span>
           </button>
         </form>
         {error && (
@@ -801,55 +820,77 @@ function FeatureBand() {
 /* ================= HOW IT WORKS ================= */
 function HowItWorks({ onGoSignup }) {
   const STEPS = [
-    ["01", "Create your free account", "Sign up with email or Google and claim your personal SmartPick handle.", "from-[#22c55e] to-[#15803d]", "text-[#15803d]"],
-    ["02", "Pick & publish products", "Choose courses, templates or e-books, and customize your storefront link.", "from-[#ff9d2e] to-[#f25c05]", "text-[#e66a00]"],
-    ["03", "Share & get paid 80%", "Share your link on TikTok, WhatsApp or your blog. Keep 80% of every sale.", "from-[#1d6ff2] to-[#0a2a9c]", "text-[#1248c4]"],
+    {
+      n: "01", title: "Create your account", color: "#0f7a2c", light: "#1fb545", dark: "#0a4f1d",
+      lines: ["Sign up with email or", "Google and claim your", "SmartPick handle."],
+      ribbon: "164,20 236,38 236,182 164,164",
+      panel: "164,34 6,54 6,150 164,164",
+      x: 85, y: 101,
+    },
+    {
+      n: "02", title: "Pick & publish", color: "#e65c00", light: "#ff9419", dark: "#a63d00",
+      lines: ["Choose courses,", "templates or e-books", "for your storefront."],
+      ribbon: "164,196 236,178 236,322 164,340",
+      panel: "236,192 394,212 394,308 236,322",
+      x: 315, y: 259,
+    },
+    {
+      n: "03", title: "Share & get paid", color: "#0b37b5", light: "#1668f0", dark: "#061f70",
+      lines: ["Share your link on", "WhatsApp or TikTok.", "Keep 80% of each sale."],
+      ribbon: "164,354 236,372 236,516 164,498",
+      panel: "164,368 6,388 6,484 164,498",
+      x: 85, y: 435,
+    },
   ];
 
   return (
-    <section id="how" className="py-16 md:py-20 bg-[#f4f6f8] overflow-hidden">
-      <div className="max-w-[900px] mx-auto px-4 sm:px-6">
-        <h2 className="text-2xl md:text-[36px] font-bold text-center text-[#0b1c30] mb-10">
+    <section id="how" className="py-16 md:py-20 bg-[#f4f6f8]">
+      <div className="max-w-[600px] mx-auto px-3">
+        <h2 className="text-2xl md:text-[36px] font-bold text-center text-[#0b1c30] mb-8">
           Three steps from sign-up to first sale
         </h2>
 
-        <ol>
-          {STEPS.map(([n, title, body, ribbon, color], i) => (
-            <li
-              key={n}
-              className={`grid grid-cols-[84px_1fr] md:grid-cols-[1fr_128px_1fr] items-center gap-x-3 md:gap-x-0 ${i ? "-mt-[27px]" : ""}`}
-            >
-              <div className="col-start-1 row-start-1 md:col-start-2 relative drop-shadow-xl" style={{ zIndex: 3 - i }}>
-                <div
-                  className={`h-[170px] bg-gradient-to-br ${ribbon} text-white flex flex-col items-center justify-center`}
-                  style={{
-                    clipPath: i % 2
-                      ? "polygon(0 16%, 100% 0, 100% 84%, 0 100%)"
-                      : "polygon(0 0, 100% 16%, 100% 100%, 0 84%)",
-                  }}
-                >
-                  <span className="text-sm font-semibold tracking-widest">STEP</span>
-                  <span className="text-4xl md:text-5xl font-extrabold leading-none">{n}</span>
-                </div>
-              </div>
+        <svg viewBox="0 0 400 530" className="block w-full h-auto">
+          <defs>
+            {STEPS.map((s) => (
+              <linearGradient key={s.n} id={`sp-step-${s.n}`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor={s.light} />
+                <stop offset="1" stopColor={s.color} />
+              </linearGradient>
+            ))}
+            <filter id="sp-paper" x="-20%" y="-20%" width="140%" height="150%">
+              <feDropShadow dx="0" dy="7" stdDeviation="7" floodOpacity="0.18" />
+            </filter>
+          </defs>
 
-              <div
-                className={`col-start-2 row-start-1 bg-white p-4 md:p-6 shadow-lg ${
-                  i % 2
-                    ? "md:col-start-3 rounded-r-2xl text-left"
-                    : "md:col-start-1 rounded-r-2xl md:rounded-r-none md:rounded-l-2xl md:text-right"
-                }`}
-              >
-                <h3 className={`text-base md:text-xl font-extrabold mb-1 ${color}`}>{title}</h3>
-                <p className="text-xs md:text-sm text-slate-600 leading-relaxed">{body}</p>
-              </div>
-            </li>
+          <polygon points="164,164 236,180 164,196" fill={STEPS[0].dark} />
+          <polygon points="236,321 164,347 236,372" fill={STEPS[1].dark} />
+
+          {STEPS.map((s) => (
+            <g key={s.n}>
+              <polygon points={s.panel} fill="#fff" filter="url(#sp-paper)" />
+              <polygon points={s.ribbon} fill={`url(#sp-step-${s.n})`} />
+              <g fill="#fff" textAnchor="middle">
+                <text x="200" y={s.y - 16} fontSize="19">STEP</text>
+                <text x="200" y={s.y + 29} fontSize="46" fontWeight="800">{s.n}</text>
+              </g>
+              <g textAnchor="middle">
+                <text x={s.x} y={s.y - 20} fontSize="14" fontWeight="800" fill={s.color}>{s.title}</text>
+                {s.lines.map((line, i) => (
+                  <text key={line} x={s.x} y={s.y + 2 + i * 16} fontSize="12" fill="#475569">{line}</text>
+                ))}
+              </g>
+            </g>
           ))}
-        </ol>
+        </svg>
 
-        <div className="text-center mt-10">
-          <button onClick={onGoSignup} className="px-6 py-3 rounded-md bg-[#ff7a00] text-white font-bold text-sm">
-            Start step 01
+        <div className="text-center mt-8">
+          <button
+            onClick={onGoSignup}
+            className={`${GRADIENT_BTN} h-10 sm:h-auto px-5 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-bold`}
+          >
+            <span className={GRADIENT_BTN_GLOW} />
+            <span className="relative z-10">Start step 01</span>
           </button>
         </div>
       </div>
@@ -911,10 +952,13 @@ function StorefrontPreview({ onGoSignup }) {
           <div className="flex flex-wrap gap-3">
             <button
               onClick={onGoSignup}
-              className="px-6 py-3 rounded-md bg-[#ff7a00] hover:bg-[#e66a00] text-white text-sm font-extrabold transition shadow-sm inline-flex items-center gap-2"
+              className={`${GRADIENT_BTN} h-10 sm:h-auto px-5 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-extrabold inline-flex items-center gap-2`}
             >
-              Create your free store
-              <i className="fa-solid fa-arrow-right text-xs" />
+              <span className={GRADIENT_BTN_GLOW} />
+              <span className="relative z-10 inline-flex items-center gap-2">
+                Create your free store
+                <i className="fa-solid fa-arrow-right text-xs" />
+              </span>
             </button>
             <a
               href="#resources"
@@ -1031,8 +1075,12 @@ function Resources({ onGoSignup }) {
               </li>
             ))}
           </ol>
-          <button onClick={onGoSignup} className="px-6 py-3 rounded-md bg-[#ff7a00] font-bold text-sm">
-            Create your store
+          <button
+            onClick={onGoSignup}
+            className={`${GRADIENT_BTN} h-10 sm:h-auto px-5 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-bold`}
+          >
+            <span className={GRADIENT_BTN_GLOW} />
+            <span className="relative z-10">Create your store</span>
           </button>
         </div>
       </div>
@@ -1549,7 +1597,20 @@ export default function App() {
       className="min-h-screen bg-[#f4f6f8] font-sans text-slate-800 antialiased"
       style={{ fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif" }}
     >
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'); html{scroll-behavior:smooth} section[id]{scroll-margin-top:64px}`}</style>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        html{scroll-behavior:smooth}
+        section[id]{scroll-margin-top:64px}
+        .sp-grad-btn{isolation:isolate}
+        .sp-grad-glow{
+          background:linear-gradient(115deg,#ffb35c 0%,#ff7a00 22%,#ffd59a 40%,#f5f0e8 55%,#bfe3ff 70%,#d9c8ff 84%,#ffb35c 100%);
+          background-size:260% 260%;
+          animation:sp-flow 6s linear infinite;
+          filter:blur(6px);
+        }
+        @keyframes sp-flow{0%{background-position:0% 50%}100%{background-position:260% 50%}}
+        @media (prefers-reduced-motion:reduce){.sp-grad-glow{animation:none}}
+      `}</style>
 
       <a
         href="#main-content"
