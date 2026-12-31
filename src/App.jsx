@@ -1,7 +1,16 @@
 // ==================== App.jsx ====================
 import { useState, useEffect, useCallback, useRef } from "react";
+import {
+  Routes,
+  Route,
+  useNavigate,
+  useLocation,
+  Link,
+  Navigate,
+} from "react-router-dom";
 import Login from "./Login.jsx";
 import Dashboard from "./Dashboard.jsx";
+import Storefront from "./Storefront.jsx";
 import { supabase } from "./supabaseClient";
 
 /* ================= CONSTANTS ================= */
@@ -9,7 +18,6 @@ const LOCALE = "en-NG";
 const money = (n) =>
   "₦" + Number(n || 0).toLocaleString(LOCALE, { maximumFractionDigits: 0 });
 
-/* Animated frosted gradient pill button — colours tied to root ACCENT (#ff7a00) */
 const GRADIENT_BTN =
   "sp-grad-btn relative overflow-hidden rounded-full bg-white/85 backdrop-blur-md border border-white/70 shadow-[0_8px_30px_rgba(0,0,0,0.12)] text-slate-800 font-semibold transition-all duration-300 hover:shadow-[0_12px_40px_rgba(0,0,0,0.18)] hover:scale-[1.02] active:scale-[0.98]";
 const GRADIENT_BTN_GLOW =
@@ -161,8 +169,8 @@ function TiltFrame({ children }) {
 /* ================= BRAND ================= */
 function Brand({ dark = false }) {
   return (
-    <a
-      href="#top"
+    <Link
+      to="/"
       className={`flex items-center gap-2 font-extrabold text-xl tracking-tight flex-shrink-0 ${
         dark ? "text-white" : "text-[#001b44]"
       }`}
@@ -175,7 +183,7 @@ function Brand({ dark = false }) {
       <span>
         Smart<span className="text-[#ff5c00]">Pick</span>
       </span>
-    </a>
+    </Link>
   );
 }
 
@@ -197,7 +205,7 @@ function HamburgerIcon({ open = false }) {
 }
 
 /* ================= NAV LINK (PILL STYLE) ================= */
-function NavLink({ href, onClick, active, children }) {
+function NavLink({ to, onClick, active, children }) {
   const cls = `relative group inline-flex items-center px-3.5 py-2 rounded-full text-[13px] font-semibold tracking-tight transition-all duration-200 hover:-translate-y-px ${
     active
       ? "text-[#ff7a00] bg-orange-50"
@@ -220,10 +228,10 @@ function NavLink({ href, onClick, active, children }) {
     );
   }
   return (
-    <a href={href} className={cls} aria-current={active ? "page" : undefined}>
+    <Link to={to} className={cls} aria-current={active ? "page" : undefined}>
       {children}
       {underline}
-    </a>
+    </Link>
   );
 }
 
@@ -246,21 +254,21 @@ function Header({
 
         <nav className="hidden lg:flex items-center gap-1.5 ml-4">
           <NavLink
-            href="#top"
+            to="/#top"
             active={activeSection === "hero" || activeSection === "top"}
           >
             Home
           </NavLink>
-          <NavLink href="#fan" active={activeSection === "fan"}>
+          <NavLink to="/#fan" active={activeSection === "fan"}>
             Features
           </NavLink>
-          <NavLink href="#how" active={activeSection === "how"}>
+          <NavLink to="/#how" active={activeSection === "how"}>
             How It Works
           </NavLink>
-          <NavLink href="#storefront" active={activeSection === "storefront"}>
+          <NavLink to="/#storefront" active={activeSection === "storefront"}>
             Storefront
           </NavLink>
-          <NavLink href="#resources" active={activeSection === "resources"}>
+          <NavLink to="/#resources" active={activeSection === "resources"}>
             Resources
           </NavLink>
           <NavLink onClick={onGoDashboard} active={false}>
@@ -337,6 +345,8 @@ function MobileDrawer({
   onGoDashboard,
   onLogout,
 }) {
+  const linkCls =
+    "flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#ff7a00]";
   return (
     <>
       <div
@@ -352,42 +362,22 @@ function MobileDrawer({
             : "-translate-y-4 opacity-0 invisible pointer-events-none"
         }`}
       >
-        <a
-          href="#top"
-          onClick={onClose}
-          className="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#ff7a00]"
-        >
+        <Link to="/#top" onClick={onClose} className={linkCls}>
           <i className="fa-solid fa-house w-4 text-[#ff7a00]" /> Home
-        </a>
-        <a
-          href="#fan"
-          onClick={onClose}
-          className="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#ff7a00]"
-        >
+        </Link>
+        <Link to="/#fan" onClick={onClose} className={linkCls}>
           <i className="fa-solid fa-chart-pie w-4 text-[#ff7a00]" /> Features
-        </a>
-        <a
-          href="#how"
-          onClick={onClose}
-          className="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#ff7a00]"
-        >
+        </Link>
+        <Link to="/#how" onClick={onClose} className={linkCls}>
           <i className="fa-solid fa-list-check w-4 text-[#ff7a00]" /> How It
           Works
-        </a>
-        <a
-          href="#storefront"
-          onClick={onClose}
-          className="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#ff7a00]"
-        >
+        </Link>
+        <Link to="/#storefront" onClick={onClose} className={linkCls}>
           <i className="fa-solid fa-store w-4 text-[#ff7a00]" /> Storefront
-        </a>
-        <a
-          href="#resources"
-          onClick={onClose}
-          className="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-[#ff7a00]"
-        >
+        </Link>
+        <Link to="/#resources" onClick={onClose} className={linkCls}>
           <i className="fa-solid fa-book-open w-4 text-[#ff7a00]" /> Resources
-        </a>
+        </Link>
         <button
           onClick={() => {
             onClose();
@@ -464,7 +454,6 @@ function HeroSlider({ onGoSignup, onGoLogin }) {
                   <p className="text-white/85 text-sm md:text-[17px] leading-relaxed max-w-[480px] mb-8">
                     {s.desc}
                   </p>
-                  {/* Small phone buttons matching menu button size, auto width */}
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       onClick={onGoSignup}
@@ -732,7 +721,6 @@ function FeatureBand() {
             </div>
           </div>
 
-          {/* Realistic Live Payout & Sales Panel */}
           <div className="relative">
             <div className="rounded-2xl bg-gradient-to-b from-[#12213a] to-[#0d182b] border border-white/10 shadow-2xl p-5 md:p-6">
               <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
@@ -969,7 +957,6 @@ function StorefrontPreview({ onGoSignup }) {
           </div>
         </div>
 
-        {/* Realistic Browser Storefront Frame with mouse tilt */}
         <div className="reveal">
           <TiltFrame>
             <div className="rounded-2xl bg-[#0b1c30] p-3 md:p-4 shadow-2xl border border-slate-800">
@@ -1047,7 +1034,7 @@ function StorefrontPreview({ onGoSignup }) {
   );
 }
 
-/* ================= RESOURCES (IMAGE LAYOUT WITH DARK NAVY ROOT) ================= */
+/* ================= RESOURCES ================= */
 function Resources({ onGoSignup }) {
   const tips = [
     ["Pick one product", "Choose something your followers already ask you about."],
@@ -1249,77 +1236,77 @@ function Footer({ onGoSignup, fireToast }) {
 
           <div>
             <h4 className="text-white font-extrabold text-sm mb-4">Explore</h4>
-            <a href="#top" className="block mb-2.5 hover:text-white transition">
+            <Link to="/#top" className="block mb-2.5 hover:text-white transition">
               Home
-            </a>
-            <a href="#fan" className="block mb-2.5 hover:text-white transition">
+            </Link>
+            <Link to="/#fan" className="block mb-2.5 hover:text-white transition">
               Features
-            </a>
-            <a href="#how" className="block mb-2.5 hover:text-white transition">
+            </Link>
+            <Link to="/#how" className="block mb-2.5 hover:text-white transition">
               How It Works
-            </a>
-            <a
-              href="#storefront"
+            </Link>
+            <Link
+              to="/#storefront"
               className="block mb-2.5 hover:text-white transition"
             >
               Storefront
-            </a>
-            <a
-              href="#resources"
+            </Link>
+            <Link
+              to="/#resources"
               className="block mb-2.5 hover:text-white transition"
             >
               Resources
-            </a>
+            </Link>
           </div>
 
           <div>
             <h4 className="text-white font-extrabold text-sm mb-4">Courses</h4>
-            <a
-              href="#storefront"
+            <Link
+              to="/#storefront"
               className="block mb-2.5 hover:text-white transition"
             >
               Affiliate Foundations
-            </a>
-            <a
-              href="#storefront"
+            </Link>
+            <Link
+              to="/#storefront"
               className="block mb-2.5 hover:text-white transition"
             >
               Traffic Mastery
-            </a>
-            <a
-              href="#storefront"
+            </Link>
+            <Link
+              to="/#storefront"
               className="block mb-2.5 hover:text-white transition"
             >
               Analytics & Scaling
-            </a>
-            <a
-              href="#storefront"
+            </Link>
+            <Link
+              to="/#storefront"
               className="block mb-2.5 hover:text-white transition"
             >
               Email & Leads
-            </a>
+            </Link>
           </div>
 
           <div>
             <h4 className="text-white font-extrabold text-sm mb-4">Company</h4>
-            <a href="#fan" className="block mb-2.5 hover:text-white transition">
+            <Link to="/#fan" className="block mb-2.5 hover:text-white transition">
               About Us
-            </a>
-            <a
-              href="#resources"
+            </Link>
+            <Link
+              to="/#resources"
               className="block mb-2.5 hover:text-white transition"
             >
               Content Guidelines
-            </a>
-            <a href="#fan" className="block mb-2.5 hover:text-white transition">
+            </Link>
+            <Link to="/#fan" className="block mb-2.5 hover:text-white transition">
               Brand Assets
-            </a>
-            <a
-              href="#resources"
+            </Link>
+            <Link
+              to="/#resources"
               className="block mb-2.5 hover:text-white transition"
             >
               Blog
-            </a>
+            </Link>
           </div>
 
           <div>
@@ -1330,12 +1317,9 @@ function Footer({ onGoSignup, fireToast }) {
             >
               Help & Support
             </a>
-            <a
-              href="mailto:support@smartpick.app"
-              className="block mb-2.5 hover:text-white transition"
-            >
+            <Link to="/#faq" className="block mb-2.5 hover:text-white transition">
               FAQs
-            </a>
+            </Link>
             <a
               href="mailto:legal@smartpick.app"
               className="block mb-2.5 hover:text-white transition"
@@ -1401,23 +1385,11 @@ function Toast({ message }) {
   );
 }
 
-/* ================= APP ================= */
-export default function App() {
-  const [view, setView] = useState("home");
+/* ================= HOME PAGE (was the old App return) ================= */
+function HomePage({ user, authReady, goLogin, goSignup, goDashboard, handleLogout, fireToast, setClaimHandle, setLeadEmail }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [toast, setToast] = useState("");
-  const [authReady, setAuthReady] = useState(false);
-  const [user, setUser] = useState(null);
   const [activeSection, setActiveSection] = useState("hero");
-
-  const [leadEmail, setLeadEmail] = useState(() => {
-    try {
-      return localStorage.getItem("sp_lead_email") || "";
-    } catch {
-      return "";
-    }
-  });
-  const [claimHandle, setClaimHandle] = useState(() => {
+  const [claimHandleLocal] = useState(() => {
     try {
       return localStorage.getItem("sp_claim_handle") || "";
     } catch {
@@ -1425,61 +1397,7 @@ export default function App() {
     }
   });
 
-  useReveal(view);
-
-  const fireToast = useCallback((msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(""), 2400);
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!alive) return;
-      if (session?.user) {
-        const u = session.user;
-        setUser({
-          id: u.id,
-          name: u.user_metadata?.full_name || u.email?.split("@")[0],
-          email: u.email,
-          role: u.user_metadata?.role || "seller",
-        });
-      }
-      setAuthReady(true);
-    });
-
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        const u = session.user;
-        setUser({
-          id: u.id,
-          name: u.user_metadata?.full_name || u.email?.split("@")[0],
-          email: u.email,
-          role: u.user_metadata?.role || "seller",
-        });
-        let intended = null;
-        try {
-          intended = sessionStorage.getItem("sp_post_auth_view");
-          sessionStorage.removeItem("sp_post_auth_view");
-        } catch {
-          /* ignore */
-        }
-        if (intended === "dashboard") {
-          setView("dashboard");
-        } else {
-          setView((v) => (v === "login" || v === "signup" ? "dashboard" : v));
-        }
-      } else {
-        setUser(null);
-      }
-    });
-
-    return () => {
-      alive = false;
-      sub.subscription.unsubscribe();
-    };
-  }, []);
+  useReveal("home");
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -1497,7 +1415,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (view !== "home") return;
     const ids = ["hero", "fan", "how", "storefront", "resources"];
     const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
     if (!els.length) return;
@@ -1511,85 +1428,13 @@ export default function App() {
     );
     els.forEach((el) => obs.observe(el));
     return () => obs.disconnect();
-  }, [view]);
-
-  const handleLoginSuccess = (loggedInUser) => {
-    setUser(loggedInUser);
-    setView("dashboard");
-    fireToast(`Welcome, ${loggedInUser.name || loggedInUser.email}!`);
-  };
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
-    setView("home");
-    fireToast("Logged out successfully");
-  };
-
-  const goLogin = () => setView("login");
-  const goSignup = () => setView("signup");
-
-  const goDashboard = () => {
-    if (!user) {
-      try {
-        sessionStorage.setItem("sp_post_auth_view", "dashboard");
-      } catch {
-        /* ignore */
-      }
-      fireToast("Please log in to view your dashboard");
-      setView("login");
-    } else {
-      setView("dashboard");
-    }
-  };
+  }, []);
 
   const scrollToStorefront = () => {
     document
       .getElementById("storefront")
       ?.scrollIntoView({ behavior: "smooth" });
   };
-
-  if (view === "login" || view === "signup") {
-    return (
-      <>
-        <Login
-          initialMode={view}
-          initialEmail={leadEmail}
-          initialHandle={claimHandle}
-          onSuccess={handleLoginSuccess}
-          onBack={() => setView("home")}
-        />
-        <Toast message={toast} />
-      </>
-    );
-  }
-
-  if (view === "dashboard") {
-    if (!user) {
-      return (
-        <>
-          <Login
-            initialMode="login"
-            initialEmail={leadEmail}
-            initialHandle={claimHandle}
-            onSuccess={handleLoginSuccess}
-            onBack={() => setView("home")}
-          />
-          <Toast message={toast} />
-        </>
-      );
-    }
-    return (
-      <>
-        <Dashboard
-          user={user}
-          onBack={() => setView("home")}
-          onLogout={handleLogout}
-        />
-        <Toast message={toast} />
-      </>
-    );
-  }
 
   return (
     <div
@@ -1666,8 +1511,210 @@ export default function App() {
         }}
         fireToast={fireToast}
       />
-
-      <Toast message={toast} />
     </div>
+  );
+}
+
+/* ================= APP (router root) ================= */
+export default function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [toast, setToast] = useState("");
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState(null);
+
+  const [leadEmail, setLeadEmail] = useState(() => {
+    try {
+      return localStorage.getItem("sp_lead_email") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [claimHandle, setClaimHandle] = useState(() => {
+    try {
+      return localStorage.getItem("sp_claim_handle") || "";
+    } catch {
+      return "";
+    }
+  });
+
+  const fireToast = useCallback((msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 2400);
+  }, []);
+
+  // ✅ Reset-link detection now reads the query string via the router.
+  const isReset = new URLSearchParams(location.search).get("reset") === "1";
+
+  useEffect(() => {
+    let alive = true;
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!alive) return;
+      if (session?.user) {
+        const u = session.user;
+        setUser({
+          id: u.id,
+          name: u.user_metadata?.full_name || u.email?.split("@")[0],
+          email: u.email,
+          role: u.user_metadata?.role || "seller",
+          storeName: u.user_metadata?.store_name,
+        });
+      }
+      setAuthReady(true);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        const u = session.user;
+        setUser({
+          id: u.id,
+          name: u.user_metadata?.full_name || u.email?.split("@")[0],
+          email: u.email,
+          role: u.user_metadata?.role || "seller",
+          storeName: u.user_metadata?.store_name,
+        });
+        // Only auto-navigate away from the auth screens.
+        const path = window.location.pathname;
+        if (path === "/login" || path === "/signup") {
+          navigate("/dashboard", { replace: true });
+        }
+      } else {
+        setUser(null);
+      }
+    });
+
+    return () => {
+      alive = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [navigate]);
+
+  // Support ?reset=1 on any path by redirecting to /reset.
+  useEffect(() => {
+    if (isReset && location.pathname !== "/reset") {
+      navigate("/reset", { replace: true });
+    }
+  }, [isReset, location.pathname, navigate]);
+
+  const handleLoginSuccess = (loggedInUser) => {
+    setUser(loggedInUser);
+    navigate("/dashboard", { replace: true });
+    fireToast(`Welcome, ${loggedInUser.name || loggedInUser.email}!`);
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    navigate("/", { replace: true });
+    fireToast("Logged out successfully");
+  };
+
+  const goLogin = () => navigate("/login");
+  const goSignup = () => navigate("/signup");
+
+  const goDashboard = () => {
+    if (!user) {
+      try {
+        sessionStorage.setItem("sp_post_auth_view", "dashboard");
+      } catch {
+        /* ignore */
+      }
+      fireToast("Please log in to view your dashboard");
+      navigate("/login");
+    } else {
+      navigate("/dashboard");
+    }
+  };
+
+  // Store-setup guard: any logged-in user without a store name is
+  // routed to the "finish" login flow (except while resetting a password).
+  const needsStoreSetup = user && !user.storeName && !isReset;
+
+  return (
+    <>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            needsStoreSetup ? (
+              <Navigate to="/login?mode=finish" replace />
+            ) : (
+              <HomePage
+                user={user}
+                authReady={authReady}
+                goLogin={goLogin}
+                goSignup={goSignup}
+                goDashboard={goDashboard}
+                handleLogout={handleLogout}
+                fireToast={fireToast}
+                setClaimHandle={setClaimHandle}
+                setLeadEmail={setLeadEmail}
+              />
+            )
+          }
+        />
+
+        <Route
+          path="/login"
+          element={
+            <Login
+              initialMode={needsStoreSetup ? "finish" : "login"}
+              initialEmail={leadEmail}
+              initialHandle={claimHandle}
+              onSuccess={handleLoginSuccess}
+              onBack={() => navigate("/")}
+            />
+          }
+        />
+
+        <Route
+          path="/signup"
+          element={
+            <Login
+              initialMode="signup"
+              initialEmail={leadEmail}
+              initialHandle={claimHandle}
+              onSuccess={handleLoginSuccess}
+              onBack={() => navigate("/")}
+            />
+          }
+        />
+
+        <Route
+          path="/reset"
+          element={
+            <Login
+              initialMode="reset"
+              onSuccess={handleLoginSuccess}
+              onBack={() => navigate("/")}
+            />
+          }
+        />
+
+        <Route
+          path="/dashboard"
+          element={
+            !user ? (
+              <Navigate to="/login" replace />
+            ) : (
+              <Dashboard
+                user={user}
+                onBack={() => navigate("/")}
+                onLogout={handleLogout}
+              />
+            )
+          }
+        />
+
+        {/* ✅ The new public storefront route: /@ada */}
+        <Route path="/@:handle" element={<Storefront />} />
+
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <Toast message={toast} />
+    </>
   );
 }
