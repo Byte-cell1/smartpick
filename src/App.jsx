@@ -12,11 +12,15 @@ import Login from "./Login.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Storefront from "./Storefront.jsx";
 import { supabase } from "./supabaseClient";
+import { normalizeHandle, handleError } from "./utils/handle";
 
 /* ================= CONSTANTS ================= */
 const LOCALE = "en-NG";
 const money = (n) =>
   "₦" + Number(n || 0).toLocaleString(LOCALE, { maximumFractionDigits: 0 });
+
+/* ✅ Single domain everywhere — pick one and stick to it */
+const DOMAIN = "smartpick.ng";
 
 const GRADIENT_BTN =
   "sp-grad-btn relative overflow-hidden rounded-full bg-white/85 backdrop-blur-md border border-white/70 shadow-[0_8px_30px_rgba(0,0,0,0.12)] text-slate-800 font-semibold transition-all duration-300 hover:shadow-[0_12px_40px_rgba(0,0,0,0.18)] hover:scale-[1.02] active:scale-[0.98]";
@@ -68,7 +72,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "How do I share my store?",
-    a: "After signing up you get a personal storefront link like smartpick.com/@yourname. Share it on WhatsApp, TikTok, X, Instagram or your blog.",
+    a: `After signing up you get a personal storefront link like ${DOMAIN}/@yourname. Share it on WhatsApp, TikTok, X, Instagram or your blog.`,
   },
   {
     q: "Is there a monthly fee?",
@@ -892,13 +896,11 @@ function StorefrontPreview({ onGoSignup }) {
     {
       title: "Affiliate Foundations",
       price: 7500,
-      rating: "4.9",
       img: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=600&q=80",
     },
     {
       title: "Traffic Mastery",
       price: 9000,
-      rating: "4.8",
       img: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&q=80",
     },
   ];
@@ -926,7 +928,7 @@ function StorefrontPreview({ onGoSignup }) {
               "Publish courses, templates and e-books in minutes",
               "Track orders, leads and payouts from one dashboard",
               "Keep 80% of every sale — no monthly subscription",
-              "Claim a memorable link like smartpick.com/@yourname",
+              `Claim a memorable link like ${DOMAIN}/@yourname`,
             ].map((item) => (
               <li
                 key={item}
@@ -966,7 +968,7 @@ function StorefrontPreview({ onGoSignup }) {
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                   <div className="ml-3 flex-1 bg-slate-100 rounded-md px-3 py-1 text-[11px] text-slate-500 font-mono truncate">
-                    smartpick.com/@adaeze
+                    {DOMAIN}/@adaeze
                   </div>
                   <span className="px-2 py-0.5 rounded bg-[#16a34a]/15 text-[#16a34a] text-[10px] font-extrabold">
                     80% Seller
@@ -1006,9 +1008,6 @@ function StorefrontPreview({ onGoSignup }) {
                           <div className="flex items-center justify-between mt-1.5">
                             <span className="text-xs font-extrabold text-[#16a34a]">
                               {money(p.price)}
-                            </span>
-                            <span className="text-[10px] font-bold text-slate-400">
-                              ★ {p.rating}
                             </span>
                           </div>
                         </div>
@@ -1151,15 +1150,11 @@ function Footer({ onGoSignup, fireToast }) {
 
   function claimHandle(e) {
     e.preventDefault();
-    const clean = handle
-      .trim()
-      .replace(/^@+/, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]/g, "");
-    if (clean.length < 3) {
-      setError(
-        "Handle must be at least 3 characters (letters, numbers, _ or -)"
-      );
+    // ✅ Uses the shared normalizer — same rule as Login.jsx and Dashboard.
+    const clean = normalizeHandle(handle);
+    const err = handleError(handle);
+    if (err) {
+      setError(err);
       return;
     }
     setError("");
@@ -1194,7 +1189,7 @@ function Footer({ onGoSignup, fireToast }) {
           >
             <div className="flex-1 bg-white rounded-md min-h-[48px] px-4 flex items-center text-[#0b1c30]">
               <span className="text-slate-500 text-sm font-medium select-none mr-1">
-                smartpick.com/
+                {DOMAIN}/
               </span>
               <input
                 type="text"
@@ -1298,21 +1293,12 @@ function Footer({ onGoSignup, fireToast }) {
             >
               Content Guidelines
             </Link>
-            <Link to="/#fan" className="block mb-2.5 hover:text-white transition">
-              Brand Assets
-            </Link>
-            <Link
-              to="/#resources"
-              className="block mb-2.5 hover:text-white transition"
-            >
-              Blog
-            </Link>
           </div>
 
           <div>
             <h4 className="text-white font-extrabold text-sm mb-4">Support</h4>
             <a
-              href="mailto:support@smartpick.app"
+              href="mailto:support@smartpick.ng"
               className="block mb-2.5 hover:text-white transition"
             >
               Help & Support
@@ -1321,13 +1307,13 @@ function Footer({ onGoSignup, fireToast }) {
               FAQs
             </Link>
             <a
-              href="mailto:legal@smartpick.app"
+              href="mailto:legal@smartpick.ng"
               className="block mb-2.5 hover:text-white transition"
             >
               Terms
             </a>
             <a
-              href="mailto:legal@smartpick.app"
+              href="mailto:legal@smartpick.ng"
               className="block mb-2.5 hover:text-white transition"
             >
               Privacy
@@ -1385,17 +1371,10 @@ function Toast({ message }) {
   );
 }
 
-/* ================= HOME PAGE (was the old App return) ================= */
+/* ================= HOME PAGE ================= */
 function HomePage({ user, authReady, goLogin, goSignup, goDashboard, handleLogout, fireToast, setClaimHandle, setLeadEmail }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("hero");
-  const [claimHandleLocal] = useState(() => {
-    try {
-      return localStorage.getItem("sp_claim_handle") || "";
-    } catch {
-      return "";
-    }
-  });
 
   useReveal("home");
 
@@ -1539,12 +1518,20 @@ export default function App() {
     }
   });
 
+  // ✅ FIX: toast race — clear the previous timer before starting a new one.
+  const toastTimerRef = useRef(null);
   const fireToast = useCallback((msg) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast(msg);
-    setTimeout(() => setToast(""), 2400);
+    toastTimerRef.current = setTimeout(() => setToast(""), 2400);
   }, []);
+  useEffect(
+    () => () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    },
+    []
+  );
 
-  // ✅ Reset-link detection now reads the query string via the router.
   const isReset = new URLSearchParams(location.search).get("reset") === "1";
 
   useEffect(() => {
@@ -1575,7 +1562,6 @@ export default function App() {
           role: u.user_metadata?.role || "seller",
           storeName: u.user_metadata?.store_name,
         });
-        // Only auto-navigate away from the auth screens.
         const path = window.location.pathname;
         if (path === "/login" || path === "/signup") {
           navigate("/dashboard", { replace: true });
@@ -1591,7 +1577,6 @@ export default function App() {
     };
   }, [navigate]);
 
-  // Support ?reset=1 on any path by redirecting to /reset.
   useEffect(() => {
     if (isReset && location.pathname !== "/reset") {
       navigate("/reset", { replace: true });
@@ -1628,8 +1613,6 @@ export default function App() {
     }
   };
 
-  // Store-setup guard: any logged-in user without a store name is
-  // routed to the "finish" login flow (except while resetting a password).
   const needsStoreSetup = user && !user.storeName && !isReset;
 
   return (
@@ -1708,10 +1691,8 @@ export default function App() {
           }
         />
 
-        {/* ✅ The new public storefront route: /@ada */}
         <Route path="/@:handle" element={<Storefront />} />
 
-        {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Toast message={toast} />
