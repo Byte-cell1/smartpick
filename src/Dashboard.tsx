@@ -141,6 +141,30 @@ type AggregatedUser = {
   isVip: boolean;
 };
 
+type AiInsight = {
+  level: "ok" | "warn" | "alert";
+  title: string;
+  body: string;
+  action?: string;
+  tab?: string;
+};
+
+type MonthlySummary = {
+  monthKey: string; // e.g. "2026-01"
+  monthLabel: string; // e.g. "January 2026"
+  grade: "excellent" | "good" | "steady" | "weak" | "empty";
+  headline: string;
+  sales: number;
+  prevSales: number;
+  profit: number;
+  orders: number;
+  leads: number;
+  failed: number;
+  changePct: number | null;
+  bullets: string[];
+  nextStep: string;
+};
+
 /* ================= CONSTANTS ================= */
 const LOCALE = "en-NG";
 const ORIGIN =
@@ -169,7 +193,6 @@ const CATEGORY_OPTIONS = [
   { value: "service", label: "Service" },
 ];
 
-// Dark + orange + emerald palette (no purple)
 const AVATAR_COLORS = [
   "bg-[#ff7a00]",
   "bg-[#10b981]",
@@ -189,6 +212,15 @@ const STATUS_TONES: Record<string, string> = {
 
 const cardCls =
   "min-w-0 bg-[#0f141d] border border-white/[0.07] rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(0,0,0,0.25)]";
+
+/* Optional free AI endpoint (Hugging Face Inference API or local Ollama). Leave unset to use built-in analyzer. */
+const AI_ENDPOINT =
+  (import.meta.env?.VITE_AI_ENDPOINT as string | undefined) || "";
+const AI_MODEL =
+  (import.meta.env?.VITE_AI_MODEL as string | undefined) ||
+  "meta-llama/Meta-Llama-3-8B-Instruct";
+const AI_TOKEN =
+  (import.meta.env?.VITE_AI_TOKEN as string | undefined) || "";
 
 /* ================= HELPERS ================= */
 function timeAgo(dateStr: string | null | undefined): string {
@@ -249,6 +281,275 @@ function csvCell(v: unknown): string {
 function storefrontUrl(slug: string | undefined | null): string {
   const clean = normalizeHandle(slug || "");
   return clean ? `${ORIGIN}/@${clean}` : `${ORIGIN}/@yourhandle`;
+}
+
+function monthKeyOf(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+/* ================= BUILT-IN FREE AI ANALYZER ================= */
+function buildAiInsights(
+  analytics: Analytics,
+  orders: Order[],
+  products: Product[],
+  payouts: Payout[],
+  store: Store | null
+): AiInsight[] {
+  const out: AiInsight[] = [];
+  const failed = analytics.failedOrders.length;
+  const refunded = analytics.refundedOrders.length;
+  const pending = analytics.pendingOrders.length;
+  const paid = analytics.paidOrders.length;
+  const inFlightPayouts = payouts.filter(
+    (p) => p.status === "requested" || p.status === "processing"
+  ).length;
+
+  if (!store?.slug) {
+    out.push({
+      level: "warn",
+      title: "Finish setting up your store link",
+      body: "Your storefront slug isn't ready yet. Publish your handle so buyers can open /@yourname.",
+      action: "Open Summary",
+      tab: "summary",
+    });
+  }
+
+  if (failed + refunded > 0 && orders.length > 0) {
+    const pctBad = Math.round(((failed + refunded) / orders.length) * 100);
+    out.push({
+      level: pctBad >= 20 ? "alert" : "warn",
+      title: `Bad sales rate: ${pctBad}% failed/refunded`,
+      body: `${failed} failed and ${refunded} refunded out of ${orders.length} orders. Check payment links, price mismatch, or buyers abandoning before payment.`,
+      action: "Review failed orders",
+      tab: "orders",
+    });
+  }
+
+  if (pending > 0) {
+    out.push({
+      level: pending >= 3 ? "alert" : "warn",
+      title: `${pending} pending order${pending > 1 ? "s" : ""} awaiting payment`,
+      body: `Recorded pending value: ${money(
+        analytics.pendingOrders.reduce((s, o) => s + Number(o.amount || 0), 0)
+      )}. Follow up with buyers or mark failed if abandoned.`,
+      action: "Open Pending",
+      tab: "pending",
+    });
+  }
+
+  if (paid > 0 && analytics.leadStats.total === 0) {
+    out.push({
+      level: "ok",
+      title: "You have sales but no leads tracked",
+      body: `${paid} paid orders are recorded, but 0 leads/likes. Add the Log Like button to your bio flow so you can retarget warm visitors.`,
+      action: "Log a lead",
+      tab: "likes",
+    });
+  }
+
+  if (analytics.leadStats.total > 0 && paid === 0) {
+    out.push({
+      level: "warn",
+      title: "Leads exist, but no paid orders yet",
+      body: `You have ${analytics.leadStats.total} lead(s) and 0 paid orders. Message your warm leads on WhatsApp and include your storefront link.`,
+      action: "View leads",
+      tab: "likes",
+    });
+  }
+
+  if (inFlightPayouts > 0) {
+    out.push({
+      level: "ok",
+      title: `${inFlightPayouts} payout${inFlightPayouts > 1 ? "s" : ""} in progress`,
+      body: `Those amounts are already subtracted from available balance (${money(
+        analytics.availableBalance
+      )}), so you can't double-request them.`,
+      action: "Request payout",
+      tab: "summary",
+    });
+  }
+
+  if (products.length === 0) {
+    out.push({
+      level: "warn",
+      title: "No products published",
+      body: "Add at least one course, template or e-book so visitors have something to buy when they open your link.",
+      action: "Add product",
+      tab: "products",
+    });
+  }
+
+  if (analytics.change.sales !== null && analytics.change.sales <= -20) {
+    out.push({
+      level: "warn",
+      title: `Sales down ${Math.abs(analytics.change.sales)}% vs last month`,
+      body: "Share your storefront link on WhatsApp status/TikTok today, and follow up with your warm leads to recover momentum.",
+      action: "View sales",
+      tab: "summary",
+    });
+  }
+
+  if (!out.length) {
+    out.push({
+      level: "ok",
+      title: "Store health looks good",
+      body:
+        paid > 0
+          ? `${paid} paid orders, ${products.length} product(s), conversion ${
+              analytics.conversionRate ?? 0
+            }%. Keep sharing your link.`
+          : "No urgent issues detected. Share your storefront link to start getting orders.",
+    });
+  }
+
+  return out.slice(0, 5);
+}
+
+/* ================= END-OF-MONTH AI SUMMARY ================= */
+function buildLastMonthSummary(orders: Order[], leads: Lead[]): MonthlySummary | null {
+  const now = new Date();
+  // Only show during the first 7 days of a month (the "review" window)
+  if (now.getDate() > 7) return null;
+
+  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 1);
+  const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+
+  const inRange = (list: Order[], from: Date, to: Date) =>
+    list.filter((o) => {
+      const d = new Date(o.created_at);
+      return d >= from && d < to;
+    });
+
+  const paid = (list: Order[]) => list.filter((o) => (o.status || "paid") === "paid");
+
+  const lastOrders = inRange(orders, lastMonthStart, lastMonthEnd);
+  const lastPaid = paid(lastOrders);
+  const prevPaid = paid(inRange(orders, prevMonthStart, lastMonthStart));
+
+  const sales = lastPaid.reduce((s, o) => s + Number(o.amount || 0), 0);
+  const prevSales = prevPaid.reduce((s, o) => s + Number(o.amount || 0), 0);
+  const profit = lastPaid.reduce(
+    (s, o) => s + Number(o.seller_payout ?? Math.round(Number(o.amount || 0) * 0.8)),
+    0
+  );
+  const lastLeads = leads.filter((l) => {
+    const d = new Date(l.created_at);
+    return d >= lastMonthStart && d < lastMonthEnd;
+  }).length;
+  const failed = lastOrders.filter(
+    (o) => o.status === "failed" || o.status === "refunded"
+  ).length;
+
+  const monthLabel = lastMonthStart.toLocaleString("en", {
+    month: "long",
+    year: "numeric",
+  });
+  const monthKey = monthKeyOf(lastMonthStart);
+  const changePct = pct(sales, prevSales);
+
+  let grade: MonthlySummary["grade"] = "empty";
+  let headline = "";
+  const bullets: string[] = [];
+
+  if (lastPaid.length === 0) {
+    grade = "empty";
+    headline = `No paid orders recorded in ${monthLabel}.`;
+    bullets.push(
+      lastLeads > 0
+        ? `You had ${lastLeads} lead(s) but 0 paid orders — follow up on WhatsApp.`
+        : "No leads or orders yet. Share your storefront link to get started."
+    );
+  } else {
+    if (sales >= 100000 && (changePct === null || changePct >= 0)) {
+      grade = "excellent";
+      headline = `Strong month! You made ${money(sales)} in ${monthLabel}.`;
+    } else if (sales >= 30000 && (changePct === null || changePct >= -15)) {
+      grade = "good";
+      headline = `Good month — ${money(sales)} in ${monthLabel}.`;
+    } else if (sales > 0 && (changePct === null || changePct >= -30)) {
+      grade = "steady";
+      headline = `Steady month — ${money(sales)} in ${monthLabel}.`;
+    } else {
+      grade = "weak";
+      headline = `Sales dipped in ${monthLabel} (${money(sales)}).`;
+    }
+
+    bullets.push(
+      `${lastPaid.length} paid order(s), ${money(profit)} profit, ${lastLeads} new lead(s).`
+    );
+    if (prevSales > 0 && changePct !== null) {
+      bullets.push(
+        changePct >= 0
+          ? `Up ${changePct}% vs the month before.`
+          : `Down ${Math.abs(changePct)}% vs the month before.`
+      );
+    }
+    if (failed > 0) {
+      bullets.push(
+        `${failed} failed/refunded order(s) — check payment flow.`
+      );
+    }
+  }
+
+  const nextStep =
+    grade === "excellent"
+      ? "Keep the momentum: double down on your best-selling product and ask happy buyers for referrals."
+      : grade === "good"
+      ? "Push one more promotion this week to lock in repeat buyers and reach the next tier."
+      : grade === "steady"
+      ? "Follow up with warm leads and share your link in WhatsApp status/TikTok."
+      : grade === "weak"
+      ? "Review failed/pending orders, message warm leads directly, and refresh your top product image."
+      : "Add a product and share your storefront link to start getting orders.";
+
+  return {
+    monthKey,
+    monthLabel,
+    grade,
+    headline,
+    sales,
+    prevSales,
+    profit,
+    orders: lastPaid.length,
+    leads: lastLeads,
+    failed,
+    changePct,
+    bullets,
+    nextStep,
+  };
+}
+
+/* ================= OPTIONAL REMOTE AI ================= */
+async function askRemoteAi(prompt: string): Promise<string | null> {
+  if (!AI_ENDPOINT) return null;
+  try {
+    const isOllama = AI_ENDPOINT.includes("/api/generate");
+    const res = await fetch(AI_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(AI_TOKEN ? { Authorization: `Bearer ${AI_TOKEN}` } : {}),
+      },
+      body: JSON.stringify(
+        isOllama
+          ? { model: AI_MODEL, prompt, stream: false }
+          : {
+              inputs: prompt,
+              parameters: { max_new_tokens: 220, temperature: 0.4 },
+            }
+      ),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (typeof data === "string") return data;
+    if (Array.isArray(data) && data[0]?.generated_text)
+      return String(data[0].generated_text);
+    if (data?.response) return String(data.response);
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 /* ================= HOOKS ================= */
@@ -670,6 +971,11 @@ export default function Dashboard({
   const [payoutAmount, setPayoutAmount] = useState("");
   const [payingOut, setPayingOut] = useState(false);
 
+  /* ---------- AI state ---------- */
+  const [aiAnswer, setAiAnswer] = useState("");
+  const [aiAsking, setAiAsking] = useState(false);
+  const [dismissedMonthlyKey, setDismissedMonthlyKey] = useState<string>("");
+
   const storeRef = useRef<{
     userId: string | undefined;
     promise: Promise<Store>;
@@ -708,6 +1014,14 @@ export default function Dashboard({
       document.documentElement.style.overflow = prevHtml;
     };
   }, [mobileMenuOpen]);
+
+  // Read dismissed monthly summary key
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("sp_dismissed_monthly_summary");
+      if (saved) setDismissedMonthlyKey(saved);
+    } catch {}
+  }, []);
 
   const copyStoreLink = useCallback(async () => {
     if (!store?.slug) {
@@ -975,6 +1289,16 @@ export default function Dashboard({
     );
   }, [orders, debouncedSearch]);
 
+  const searchMatchesProducts = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    if (!q) return [];
+    return products.filter((p) =>
+      `${p.title} ${p.description ?? ""} ${p.category}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [products, debouncedSearch]);
+
   function exportCsv(): void {
     const rows: Array<Array<string | number | null | undefined>> = [
       ["Date", "Buyer", "Product", "Amount", "Status"],
@@ -1119,7 +1443,12 @@ export default function Dashboard({
 
     // Available = profit minus paid + in-flight payouts (fixes double-request)
     const lockedPayouts = payouts
-      .filter((p) => p.status === "paid" || p.status === "requested" || p.status === "processing")
+      .filter(
+        (p) =>
+          p.status === "paid" ||
+          p.status === "requested" ||
+          p.status === "processing"
+      )
       .reduce((s, p) => s + Number(p.amount || 0), 0);
     const paidOut = payouts
       .filter((p) => p.status === "paid")
@@ -1198,6 +1527,32 @@ export default function Dashboard({
       ],
     };
   }, [orders, leads, products, payouts, salesRange, profitMode]);
+
+  /* ---------- AI insights memo ---------- */
+  const aiInsights = useMemo<AiInsight[]>(
+    () => buildAiInsights(analytics, orders, products, payouts, store),
+    [analytics, orders, products, payouts, store]
+  );
+
+  /* ---------- End-of-month summary ---------- */
+  const monthlySummary = useMemo<MonthlySummary | null>(
+    () => buildLastMonthSummary(orders, leads),
+    [orders, leads]
+  );
+
+  const showMonthlySummary =
+    !!monthlySummary && monthlySummary.monthKey !== dismissedMonthlyKey;
+
+  function dismissMonthlySummary(): void {
+    if (!monthlySummary) return;
+    setDismissedMonthlyKey(monthlySummary.monthKey);
+    try {
+      localStorage.setItem(
+        "sp_dismissed_monthly_summary",
+        monthlySummary.monthKey
+      );
+    } catch {}
+  }
 
   /* ================= USERS / VIP ================= */
   const allUsers = useMemo<AggregatedUser[]>(() => {
@@ -1298,6 +1653,58 @@ export default function Dashboard({
       color: AVATAR_COLORS[idx % AVATAR_COLORS.length],
     }));
   }, [leads]);
+
+  /* ================= AI ASK (unified search bar) ================= */
+  async function handleAskAi(e: FormEvent<HTMLFormElement>): Promise<void> {
+    e.preventDefault();
+    const q = search.trim();
+    if (!q) return;
+    setAiAsking(true);
+    setAiAnswer("");
+    try {
+      const contextPrompt = `You are SmartPick dashboard assistant. Here is store data: totalEarnings=${analytics.totalEarnings}, paidOrders=${analytics.paidOrders.length}, pendingOrders=${analytics.pendingOrders.length}, failedOrders=${analytics.failedOrders.length}, leads=${analytics.leadStats.total}, availableBalance=${analytics.availableBalance}, conversionRate=${analytics.conversionRate ?? 0}%, failedRate=${analytics.failedRate}%, products=${products.length}. User question: ${q}. Answer with 2-4 concise sentences and 1 actionable fix.`;
+      const remote = await askRemoteAi(contextPrompt);
+      if (remote) {
+        setAiAnswer(remote.trim());
+        return;
+      }
+      const lower = q.toLowerCase();
+      if (
+        lower.includes("sale") ||
+        lower.includes("revenue") ||
+        lower.includes("failed")
+      ) {
+        setAiAnswer(
+          `You have ${analytics.paidOrders.length} paid, ${analytics.pendingOrders.length} pending, and ${analytics.failedOrders.length} failed orders (${analytics.failedRate}% bad rate). Fix: open All Orders, filter failed, and follow up with buyers before marking them paid.`
+        );
+      } else if (lower.includes("lead") || lower.includes("convert")) {
+        setAiAnswer(
+          `You have ${analytics.leadStats.total} leads (${
+            analytics.leadStats.warm
+          } warm) and ${analytics.conversionRate ?? 0}% lead→paid conversion. Fix: send your storefront link ${storeUrl} to warm leads on WhatsApp.`
+        );
+      } else if (
+        lower.includes("payout") ||
+        lower.includes("money") ||
+        lower.includes("balance")
+      ) {
+        setAiAnswer(
+          `Available balance is ${money(
+            analytics.availableBalance
+          )} after subtracting paid/requested payouts. Fix: request payout from the orange Total Earnings card when above ₦100.`
+        );
+      } else {
+        const top = aiInsights[0];
+        setAiAnswer(
+          `${top.title}. ${top.body}${
+            top.action ? ` Next: ${top.action}.` : ""
+          }`
+        );
+      }
+    } finally {
+      setAiAsking(false);
+    }
+  }
 
   /* ================= ACTIONS ================= */
   function resetProductForm(): void {
@@ -1531,6 +1938,13 @@ export default function Dashboard({
         @keyframes spFade { from { opacity: 0 } }
         main { font-variant-numeric: tabular-nums; }
         button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #ff7a00; outline-offset: 2px; }
+        /* Keep the big search input clean: no orange border ring */
+        .sp-search-input:focus,
+        .sp-search-input:focus-visible {
+          outline: none !important;
+          box-shadow: none !important;
+          border-color: transparent !important;
+        }
         @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
         @media (prefers-reduced-motion: reduce) { main > * { animation: none; } }
         .sp-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -1538,7 +1952,7 @@ export default function Dashboard({
         .sp-scroll::-webkit-scrollbar-track { background: transparent; }
       `}</style>
 
-      {/* ================= DESKTOP SIDEBAR (own scrollbar, bigger, expanded vs mini) ================= */}
+      {/* ================= DESKTOP SIDEBAR ================= */}
       <aside
         className={`hidden md:flex flex-col h-screen sticky top-0 z-40 transition-all duration-300 flex-shrink-0 border-r border-white/[0.06] ${
           sidebarCollapsed
@@ -1621,10 +2035,26 @@ export default function Dashboard({
                 <div className="my-3 border-t border-white/[0.06]" />
 
                 {[
-                  { label: "Add Product", icon: "fa-plus", onClick: () => setProductModal(true) },
-                  { label: "Record Order", icon: "fa-cart-plus", onClick: () => setOrderModal(true) },
-                  { label: "Log Like / Lead", icon: "fa-heart", onClick: () => setLikeModal(true) },
-                  { label: "Share Store", icon: "fa-share-nodes", onClick: shareStore },
+                  {
+                    label: "Add Product",
+                    icon: "fa-plus",
+                    onClick: () => setProductModal(true),
+                  },
+                  {
+                    label: "Record Order",
+                    icon: "fa-cart-plus",
+                    onClick: () => setOrderModal(true),
+                  },
+                  {
+                    label: "Log Like / Lead",
+                    icon: "fa-heart",
+                    onClick: () => setLikeModal(true),
+                  },
+                  {
+                    label: "Share Store",
+                    icon: "fa-share-nodes",
+                    onClick: shareStore,
+                  },
                 ].map((b) => (
                   <button
                     key={b.label}
@@ -1632,7 +2062,9 @@ export default function Dashboard({
                     onClick={b.onClick}
                     className="w-full flex items-center gap-3.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/[0.06] hover:text-white transition px-3.5 py-3.5"
                   >
-                    <i className={`fa-solid ${b.icon} text-lg w-6 text-center text-slate-400`} />
+                    <i
+                      className={`fa-solid ${b.icon} text-lg w-6 text-center text-slate-400`}
+                    />
                     <span>{b.label}</span>
                   </button>
                 ))}
@@ -1701,10 +2133,26 @@ export default function Dashboard({
                 <div className="w-8 my-3 border-t border-white/[0.06]" />
 
                 {[
-                  { label: "Add Product", icon: "fa-plus", onClick: () => setProductModal(true) },
-                  { label: "Record Order", icon: "fa-cart-plus", onClick: () => setOrderModal(true) },
-                  { label: "Log Like / Lead", icon: "fa-heart", onClick: () => setLikeModal(true) },
-                  { label: "Share Store", icon: "fa-share-nodes", onClick: shareStore },
+                  {
+                    label: "Add Product",
+                    icon: "fa-plus",
+                    onClick: () => setProductModal(true),
+                  },
+                  {
+                    label: "Record Order",
+                    icon: "fa-cart-plus",
+                    onClick: () => setOrderModal(true),
+                  },
+                  {
+                    label: "Log Like / Lead",
+                    icon: "fa-heart",
+                    onClick: () => setLikeModal(true),
+                  },
+                  {
+                    label: "Share Store",
+                    icon: "fa-share-nodes",
+                    onClick: shareStore,
+                  },
                 ].map((b) => (
                   <button
                     key={b.label}
@@ -1755,22 +2203,57 @@ export default function Dashboard({
             <i className="fa-solid fa-bars text-base" />
           </button>
 
-          <div className="flex-1 min-w-0">
-            <div className="hidden sm:flex items-center gap-2 max-w-md bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2">
-              <i className="fa-solid fa-magnifying-glass text-slate-500 text-xs" />
+          {/* ---------- UNIFIED SEARCH + AI BAR (no orange border) ---------- */}
+          <form
+            onSubmit={handleAskAi}
+            className="flex-1 min-w-0 max-w-2xl"
+            role="search"
+          >
+            <div className="flex items-center gap-2 bg-white/[0.04] border border-white/10 rounded-xl px-4 h-12">
+              <i className="fa-solid fa-magnifying-glass text-slate-500 text-sm" />
               <input
-                placeholder="Search anything..."
-                className="flex-1 bg-transparent text-xs outline-none text-slate-200 placeholder:text-slate-500"
+                value={search}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  setSearch(e.target.value)
+                }
+                placeholder="Search products, orders, buyers… or ask AI a question"
+                aria-label="Search or ask AI"
+                className="sp-search-input flex-1 min-w-0 bg-transparent border-0 text-sm outline-none text-slate-200 placeholder:text-slate-500"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setAiAnswer("");
+                  }}
+                  aria-label="Clear search"
+                  className="w-7 h-7 rounded-full bg-white/[0.06] text-slate-400 grid place-items-center hover:text-white text-xs"
+                >
+                  <i className="fa-solid fa-xmark" />
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={aiAsking || !search.trim()}
+                aria-label="Ask AI"
+                title="Ask AI"
+                className="h-9 px-3 rounded-lg bg-[#ff7a00] hover:bg-[#ff8a1f] text-white text-xs font-extrabold inline-flex items-center gap-1.5 disabled:opacity-40 transition flex-shrink-0"
+              >
+                <i className="fa-solid fa-wand-magic-sparkles text-[0.7rem]" />
+                <span className="hidden sm:inline">
+                  {aiAsking ? "Thinking…" : "Ask AI"}
+                </span>
+              </button>
             </div>
-          </div>
+          </form>
 
           <button
             type="button"
             onClick={copyStoreLink}
             title={storeUrl}
             aria-label={`Copy public store link ${storeUrl}`}
-            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-bold text-slate-300 hover:border-[#ff7a00]/50 hover:text-white transition max-w-[260px]"
+            className="hidden lg:inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-bold text-slate-300 hover:border-[#ff7a00]/50 hover:text-white transition max-w-[260px]"
           >
             <i className="fa-solid fa-store text-[#ff7a00] text-[0.75rem]" />
             <span className="truncate">
@@ -1781,10 +2264,30 @@ export default function Dashboard({
             <i className="fa-regular fa-copy text-[0.75rem] text-slate-500" />
           </button>
 
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#ff7a00] to-[#10b981] text-white font-extrabold text-xs grid place-items-center">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#ff7a00] to-[#10b981] text-white font-extrabold text-xs grid place-items-center flex-shrink-0">
             {initialsOf(displayName)}
           </div>
         </header>
+
+        {/* AI answer banner (appears under header when there is an answer) */}
+        {aiAnswer && (
+          <div className="px-4 sm:px-6 pt-4">
+            <div className="max-w-2xl ml-auto rounded-2xl bg-[#ff7a00]/10 border border-[#ff7a00]/40 px-4 py-3 text-sm text-orange-100 relative">
+              <button
+                type="button"
+                onClick={() => setAiAnswer("")}
+                aria-label="Dismiss AI answer"
+                className="absolute top-2 right-2 w-6 h-6 rounded-full bg-white/[0.06] text-slate-300 grid place-items-center hover:text-white text-[10px]"
+              >
+                <i className="fa-solid fa-xmark" />
+              </button>
+              <div className="flex items-start gap-2 pr-6">
+                <i className="fa-solid fa-wand-magic-sparkles text-[#ff7a00] mt-0.5" />
+                <p className="leading-relaxed">{aiAnswer}</p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ================= MAIN CONTENT ================= */}
         <main className="p-4 sm:p-6 space-y-5 max-w-[1600px] w-full mx-auto pb-10">
@@ -1830,6 +2333,152 @@ export default function Dashboard({
                     <i className="fa-solid fa-wallet text-[0.75rem]" /> View
                     Payout
                   </button>
+                </div>
+              </div>
+
+              {/* ================= END-OF-MONTH AI SUMMARY ================= */}
+              {showMonthlySummary && monthlySummary && (
+                <div
+                  className={`relative rounded-2xl p-4 sm:p-5 border shadow-[0_2px_10px_rgba(0,0,0,0.25)] ${
+                    monthlySummary.grade === "excellent"
+                      ? "bg-emerald-500/[0.08] border-emerald-500/40"
+                      : monthlySummary.grade === "good"
+                      ? "bg-emerald-500/[0.06] border-emerald-500/30"
+                      : monthlySummary.grade === "steady"
+                      ? "bg-amber-400/[0.07] border-amber-400/40"
+                      : monthlySummary.grade === "weak"
+                      ? "bg-rose-500/[0.08] border-rose-500/40"
+                      : "bg-white/[0.03] border-white/10"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={dismissMonthlySummary}
+                    aria-label="Dismiss monthly summary"
+                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/[0.06] text-slate-300 grid place-items-center hover:text-white text-xs"
+                  >
+                    <i className="fa-solid fa-xmark" />
+                  </button>
+                  <div className="flex items-start gap-3 pr-8">
+                    <span
+                      className={`w-11 h-11 rounded-xl grid place-items-center flex-shrink-0 text-lg ${
+                        monthlySummary.grade === "excellent"
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : monthlySummary.grade === "good"
+                          ? "bg-emerald-500/15 text-emerald-300"
+                          : monthlySummary.grade === "steady"
+                          ? "bg-amber-400/15 text-amber-300"
+                          : monthlySummary.grade === "weak"
+                          ? "bg-rose-500/15 text-rose-300"
+                          : "bg-white/[0.06] text-slate-300"
+                      }`}
+                    >
+                      <i
+                        className={`fa-solid ${
+                          monthlySummary.grade === "excellent"
+                            ? "fa-trophy"
+                            : monthlySummary.grade === "good"
+                            ? "fa-thumbs-up"
+                            : monthlySummary.grade === "steady"
+                            ? "fa-chart-line"
+                            : monthlySummary.grade === "weak"
+                            ? "fa-triangle-exclamation"
+                            : "fa-circle-info"
+                        }`}
+                      />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/[0.06] text-slate-300 border border-white/10">
+                          End-of-Month AI Summary
+                        </span>
+                        <span className="text-[11px] font-bold text-slate-400">
+                          {monthlySummary.monthLabel}
+                        </span>
+                      </div>
+                      <h3 className="text-base sm:text-lg font-extrabold text-white mt-1.5">
+                        {monthlySummary.headline}
+                      </h3>
+                      <ul className="mt-2 space-y-1 text-[12px] text-slate-300">
+                        {monthlySummary.bullets.map((b, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <i className="fa-solid fa-circle text-[4px] mt-1.5 text-slate-500" />
+                            <span>{b}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="mt-3 text-[12px] text-slate-200 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 flex items-start gap-2">
+                        <i className="fa-solid fa-lightbulb text-[#ff7a00] mt-0.5" />
+                        <span>
+                          <b className="text-white">Next step: </b>
+                          {monthlySummary.nextStep}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ================= AI INSIGHTS PANEL ================= */}
+              <div className={cardCls}>
+                <div className="flex items-center justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-10 h-10 rounded-xl bg-[#ff7a00]/15 text-[#ff7a00] grid place-items-center flex-shrink-0">
+                      <i className="fa-solid fa-wand-magic-sparkles text-base" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-extrabold text-white">
+                        AI Insights
+                      </h3>
+                      <p className="text-[11px] text-slate-400">
+                        Free, offline analysis of your live store data
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    Free
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {aiInsights.map((ins, idx) => {
+                    const tone =
+                      ins.level === "alert"
+                        ? "border-rose-500/40 bg-rose-500/[0.08]"
+                        : ins.level === "warn"
+                        ? "border-amber-400/40 bg-amber-400/[0.08]"
+                        : "border-emerald-500/40 bg-emerald-500/[0.08]";
+                    const icon =
+                      ins.level === "alert"
+                        ? "fa-triangle-exclamation text-rose-300"
+                        : ins.level === "warn"
+                        ? "fa-circle-exclamation text-amber-300"
+                        : "fa-circle-check text-emerald-300";
+                    return (
+                      <div
+                        key={idx}
+                        className={`rounded-xl border ${tone} px-3.5 py-3 flex items-start gap-2.5`}
+                      >
+                        <i className={`fa-solid ${icon} mt-0.5 text-sm`} />
+                        <div className="min-w-0 flex-1">
+                          <b className="block text-xs font-extrabold text-white">
+                            {ins.title}
+                          </b>
+                          <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+                            {ins.body}
+                          </p>
+                        </div>
+                        {ins.action && ins.tab && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab(ins.tab as string)}
+                            className="px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[10px] font-extrabold text-slate-200 hover:text-white hover:border-[#ff7a00]/50 transition flex-shrink-0"
+                          >
+                            {ins.action}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -2009,7 +2658,8 @@ export default function Dashboard({
                         },
                         {
                           label: "Warm",
-                          value: analytics.leadStats.warm + analytics.leadStats.new,
+                          value:
+                            analytics.leadStats.warm + analytics.leadStats.new,
                           pct: analytics.totalLikes
                             ? Math.round(
                                 ((analytics.leadStats.warm +
@@ -2109,7 +2759,9 @@ export default function Dashboard({
                   </div>
                 </div>
 
-                <div className={`${cardCls} lg:col-span-5 flex flex-col justify-between`}>
+                <div
+                  className={`${cardCls} lg:col-span-5 flex flex-col justify-between`}
+                >
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-extrabold text-white">
@@ -2135,7 +2787,9 @@ export default function Dashboard({
                   />
                 </div>
 
-                <div className={`${cardCls} lg:col-span-3 flex flex-col justify-between`}>
+                <div
+                  className={`${cardCls} lg:col-span-3 flex flex-col justify-between`}
+                >
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-extrabold mr-auto text-white">
                       Monthly Profit
@@ -2176,16 +2830,35 @@ export default function Dashboard({
                   </div>
                   {(() => {
                     const stages = [
-                      { label: "New leads", value: analytics.leadStats.new, color: "bg-slate-500" },
-                      { label: "Warm leads", value: analytics.leadStats.warm, color: "bg-amber-400" },
-                      { label: "Converted", value: analytics.leadStats.closed, color: "bg-emerald-500" },
-                      { label: "Paid orders", value: analytics.paidOrders.length, color: "bg-[#ff7a00]" },
+                      {
+                        label: "New leads",
+                        value: analytics.leadStats.new,
+                        color: "bg-slate-500",
+                      },
+                      {
+                        label: "Warm leads",
+                        value: analytics.leadStats.warm,
+                        color: "bg-amber-400",
+                      },
+                      {
+                        label: "Converted",
+                        value: analytics.leadStats.closed,
+                        color: "bg-emerald-500",
+                      },
+                      {
+                        label: "Paid orders",
+                        value: analytics.paidOrders.length,
+                        color: "bg-[#ff7a00]",
+                      },
                     ];
                     const max = Math.max(...stages.map((s) => s.value), 1);
                     return (
                       <div className="space-y-3">
                         {stages.map((s) => (
-                          <div key={s.label} className="flex items-center gap-3 text-xs">
+                          <div
+                            key={s.label}
+                            className="flex items-center gap-3 text-xs"
+                          >
                             <span className="w-24 text-slate-400 font-semibold">
                               {s.label}
                             </span>
@@ -2225,7 +2898,9 @@ export default function Dashboard({
                     </div>
                     <div>
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Failed / refunded</span>
+                        <span className="text-slate-400">
+                          Failed / refunded
+                        </span>
                         <b className="text-slate-200">{analytics.failedRate}%</b>
                       </div>
                       <p className="text-[10px] text-slate-500 mt-0.5">
@@ -2247,7 +2922,7 @@ export default function Dashboard({
                 </div>
               </div>
 
-              {/* Desktop-only detail panels (hidden on mobile; tabs live in drawer) */}
+              {/* Desktop-only detail panels */}
               <div className="hidden md:grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4">
                 <div className={`${cardCls} xl:col-span-5`}>
                   <div className="flex items-center justify-between mb-3">
@@ -2259,7 +2934,8 @@ export default function Dashboard({
                       onClick={() => setActiveTab("products")}
                       className="text-[11px] font-bold text-[#ff7a00] hover:text-[#ff8a1f] inline-flex items-center gap-1"
                     >
-                      View All <i className="fa-solid fa-arrow-right text-[0.6rem]" />
+                      View All{" "}
+                      <i className="fa-solid fa-arrow-right text-[0.6rem]" />
                     </button>
                   </div>
                   {analytics.displayTopProducts.length === 0 ? (
@@ -2278,13 +2954,19 @@ export default function Dashboard({
                   ) : (
                     <div className="space-y-3">
                       {analytics.displayTopProducts.map((p, idx) => (
-                        <div key={p.id || idx} className="flex items-center gap-3">
+                        <div
+                          key={p.id || idx}
+                          className="flex items-center gap-3"
+                        >
                           {p.image && !brokenImages[p.id] ? (
                             <img
                               src={p.image}
                               alt={p.title}
                               onError={() =>
-                                setBrokenImages((b) => ({ ...b, [p.id]: true }))
+                                setBrokenImages((b) => ({
+                                  ...b,
+                                  [p.id]: true,
+                                }))
                               }
                               className="w-11 h-11 rounded-xl object-cover flex-shrink-0 bg-white/[0.05]"
                             />
@@ -2325,12 +3007,15 @@ export default function Dashboard({
                       onClick={() => setActiveTab("orders")}
                       className="text-[11px] font-bold text-[#ff7a00] hover:text-[#ff8a1f] inline-flex items-center gap-1"
                     >
-                      View All <i className="fa-solid fa-arrow-right text-[0.6rem]" />
+                      View All{" "}
+                      <i className="fa-solid fa-arrow-right text-[0.6rem]" />
                     </button>
                   </div>
                   {orders.length === 0 ? (
                     <div className="text-center py-6">
-                      <p className="text-xs text-slate-500 mb-3">No orders yet.</p>
+                      <p className="text-xs text-slate-500 mb-3">
+                        No orders yet.
+                      </p>
                       <button
                         type="button"
                         onClick={() => setOrderModal(true)}
@@ -2367,7 +3052,8 @@ export default function Dashboard({
                               </b>
                               <span
                                 className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-extrabold ${
-                                  STATUS_TONES[status] || "bg-white/10 text-slate-300"
+                                  STATUS_TONES[status] ||
+                                  "bg-white/10 text-slate-300"
                                 }`}
                               >
                                 {status === "paid" ? "Completed" : status}
@@ -2380,7 +3066,9 @@ export default function Dashboard({
                   )}
                 </div>
 
-                <div className={`${cardCls} xl:col-span-3 flex flex-col justify-between`}>
+                <div
+                  className={`${cardCls} xl:col-span-3 flex flex-col justify-between`}
+                >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-xs font-extrabold flex items-center gap-1.5 text-white">
                       <i className="fa-solid fa-heart text-rose-400" /> Likes
@@ -2428,7 +3116,9 @@ export default function Dashboard({
             <div className={cardCls}>
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="text-lg font-extrabold text-white">All Users</h2>
+                  <h2 className="text-lg font-extrabold text-white">
+                    All Users
+                  </h2>
                   <p className="text-xs text-slate-400">
                     Buyers and visitors ({allUsers.length})
                   </p>
@@ -2477,11 +3167,17 @@ export default function Dashboard({
                       <div className="grid grid-cols-3 gap-2 text-center pt-2 border-t border-white/[0.06] text-xs">
                         <div>
                           <b className="block text-emerald-300">{u.orders}</b>
-                          <span className="text-[10px] text-slate-500">Orders</span>
+                          <span className="text-[10px] text-slate-500">
+                            Orders
+                          </span>
                         </div>
                         <div>
-                          <b className="block text-[#ff7a00]">{money(u.spent)}</b>
-                          <span className="text-[10px] text-slate-500">Spent</span>
+                          <b className="block text-[#ff7a00]">
+                            {money(u.spent)}
+                          </b>
+                          <span className="text-[10px] text-slate-500">
+                            Spent
+                          </span>
                         </div>
                         <div>
                           <b className="block text-amber-300">{u.pending}</b>
@@ -2664,13 +3360,22 @@ export default function Dashboard({
                   <i className="fa-solid fa-plus text-[0.7rem]" /> Add Product
                 </button>
               </div>
+              {searchMatchesProducts.length > 0 && (
+                <div className="mb-3 text-[11px] text-slate-400">
+                  {searchMatchesProducts.length} product(s) match &quot;
+                  {debouncedSearch}&quot;
+                </div>
+              )}
               {products.length === 0 ? (
                 <p className="text-xs text-slate-500 py-8 text-center">
                   No products yet. Open the menu → Add Product to publish one.
                 </p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {products.map((p) => (
+                  {(searchMatchesProducts.length > 0
+                    ? searchMatchesProducts
+                    : products
+                  ).map((p) => (
                     <div
                       key={p.id}
                       className="rounded-2xl overflow-hidden bg-white/[0.03] border border-white/[0.06] flex flex-col"
@@ -2762,7 +3467,7 @@ export default function Dashboard({
                   }
                   placeholder="Search buyer, product or status"
                   aria-label="Search orders"
-                  className="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[#070b12] border border-white/10 text-sm text-slate-200 outline-none focus:border-[#ff7a00]/50"
+                  className="sp-search-input flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[#070b12] border border-white/10 text-sm text-slate-200 outline-none"
                 />
                 <button
                   type="button"
@@ -2822,7 +3527,7 @@ export default function Dashboard({
         </main>
       </div>
 
-      {/* ================= MOBILE DRAWER (only nav on mobile) ================= */}
+      {/* ================= MOBILE DRAWER ================= */}
       {mobileMenuOpen && (
         <div
           className="fixed inset-0 bg-black/75 z-[80] md:hidden flex"
@@ -2880,7 +3585,9 @@ export default function Dashboard({
                   >
                     <i
                       className={`fa-solid ${item.icon} text-lg w-6 text-center ${
-                        activeTab === item.id ? "text-[#ff7a00]" : "text-slate-400"
+                        activeTab === item.id
+                          ? "text-[#ff7a00]"
+                          : "text-slate-400"
                       }`}
                     />
                     <span className="truncate">{item.label}</span>
@@ -2896,10 +3603,26 @@ export default function Dashboard({
                 <div className="my-3 border-t border-white/10" />
 
                 {[
-                  { label: "Add Product", icon: "fa-plus", onClick: () => setProductModal(true) },
-                  { label: "Record Order", icon: "fa-cart-plus", onClick: () => setOrderModal(true) },
-                  { label: "Log Like / Lead", icon: "fa-heart", onClick: () => setLikeModal(true) },
-                  { label: "Share Store", icon: "fa-share-nodes", onClick: shareStore },
+                  {
+                    label: "Add Product",
+                    icon: "fa-plus",
+                    onClick: () => setProductModal(true),
+                  },
+                  {
+                    label: "Record Order",
+                    icon: "fa-cart-plus",
+                    onClick: () => setOrderModal(true),
+                  },
+                  {
+                    label: "Log Like / Lead",
+                    icon: "fa-heart",
+                    onClick: () => setLikeModal(true),
+                  },
+                  {
+                    label: "Share Store",
+                    icon: "fa-share-nodes",
+                    onClick: shareStore,
+                  },
                 ].map((b) => (
                   <button
                     key={b.label}
@@ -2910,7 +3633,9 @@ export default function Dashboard({
                     }}
                     className="w-full flex items-center gap-3.5 px-3.5 py-3.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/[0.05] hover:text-white"
                   >
-                    <i className={`fa-solid ${b.icon} text-lg w-6 text-center text-slate-400`} />
+                    <i
+                      className={`fa-solid ${b.icon} text-lg w-6 text-center text-slate-400`}
+                    />
                     <span>{b.label}</span>
                   </button>
                 ))}
