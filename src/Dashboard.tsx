@@ -1,3 +1,4 @@
+// ==================== Dashboard.tsx ====================
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import type {
   ChangeEvent,
@@ -720,6 +721,18 @@ export default function Dashboard({
     if (found.data && found.data[0]) return found.data[0] as Store;
 
     const name = user?.name || authUser.email?.split("@")[0] || "My";
+
+    // ✅ Use the handle picked at signup (user_metadata.store_name) as the slug,
+    //    so /@handle resolves on the public Storefront page.
+    const rawHandle =
+      (authUser.user_metadata?.store_name as string | undefined) ||
+      name.toLowerCase();
+    const slug = rawHandle
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+
     await safeQuery(() =>
       supabase
         .from("profiles")
@@ -727,14 +740,13 @@ export default function Dashboard({
           {
             id: authUser.id,
             full_name: name,
+            handle: slug,              // ✅ store handle for public lookup
             role: user?.role || "seller",
           },
           { onConflict: "id", ignoreDuplicates: true }
         )
     );
-    const slug = `${name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")}-${Math.random().toString(36).slice(2, 6)}`;
+
     const made = await safeQuery(() =>
       supabase
         .from("stores")
@@ -1002,11 +1014,6 @@ export default function Dashboard({
         };
       });
 
-    const today = within(
-      paidOrders,
-      new Date(y, m, now.getDate()),
-      new Date(y, m, now.getDate() + 1)
-    );
     const totalEarnings = total(paidOrders, amountOf);
     const totalProfit = total(paidOrders, payoutOf);
     const affiliateCommission = total(paidOrders, feeOf);
@@ -1059,8 +1066,9 @@ export default function Dashboard({
       },
       kpis: [
         {
-          label: "Sales today",
-          value: money(total(today, amountOf)),
+          // ✅ Fixed: value, sparkline, and delta all refer to this month now
+          label: "Sales this month",
+          value: money(cur.sales),
           spark: series.map((d) => d.sales),
           delta: pct(cur.sales, prev.sales),
         },
@@ -1219,7 +1227,11 @@ export default function Dashboard({
         const { error: upErr } = await supabase.storage
           .from("product-images")
           .upload(path, imageFile, { upsert: true });
-        if (upErr) throw upErr;
+        if (upErr) {
+          throw new Error(
+            `Image upload failed: ${upErr.message}. Make sure the "product-images" bucket exists and is public.`
+          );
+        }
         const { data: pub } = supabase.storage
           .from("product-images")
           .getPublicUrl(path);
@@ -1396,12 +1408,13 @@ export default function Dashboard({
       if (!inserted) throw new Error("No payout returned");
       setPayouts((p) => [inserted as Payout, ...p]);
       setPayoutAmount("");
+      setPayoutModal(false);
       fireToast("Payout requested — you'll be notified when processed");
     } catch (err) {
       fireToast(
         err instanceof Error
           ? err.message
-          : "Payouts are not connected yet. Nothing was sent. (Create a `payouts` table to enable requests.)"
+          : "Payouts are not connected yet. Nothing was sent."
       );
     } finally {
       setPayingOut(false);
@@ -3018,10 +3031,10 @@ export default function Dashboard({
                 }}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
               >
-                <option value="">— Custom / other —</option>
+                <option value="">— Custom / no product —</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.title} ({money(p.price)})
+                    {p.title} — {money(p.price)}
                   </option>
                 ))}
               </select>
@@ -3037,7 +3050,7 @@ export default function Dashboard({
               onChange={(e: ChangeEvent<HTMLInputElement>) =>
                 setOrdProduct(e.target.value)
               }
-              placeholder="Digital Marketing Mastery"
+              placeholder="Order description"
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
             />
           </div>
@@ -3053,7 +3066,7 @@ export default function Dashboard({
                 onChange={(e: ChangeEvent<HTMLInputElement>) =>
                   setOrdAmount(e.target.value)
                 }
-                placeholder="12000"
+                placeholder="7500"
                 required
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
               />
@@ -3069,8 +3082,8 @@ export default function Dashboard({
                 }
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
               >
+                <option value="paid">Paid</option>
                 <option value="pending">Pending</option>
-                <option value="paid">Paid / Completed</option>
                 <option value="failed">Failed</option>
                 <option value="refunded">Refunded</option>
               </select>
@@ -3085,12 +3098,11 @@ export default function Dashboard({
         </form>
       </Modal>
 
-      {/* ================= LOG LIKE MODAL ================= */}
+      {/* ================= LOG LIKE / LEAD MODAL ================= */}
       <Modal
         open={likeModal}
         onClose={() => setLikeModal(false)}
-        title="Log Visitor Like / Lead"
-        subtitle="Saves to the leads table and updates Likes & Leads."
+        title="Log Like / Lead"
         maxW="max-w-sm"
       >
         <form onSubmit={handleLogLike} className="space-y-3">
@@ -3104,7 +3116,7 @@ export default function Dashboard({
               onChange={(e: ChangeEvent<HTMLInputElement>) =>
                 setLikeEmail(e.target.value)
               }
-              placeholder="fatima@example.com"
+              placeholder="visitor@example.com"
               required
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
             />
@@ -3120,16 +3132,16 @@ export default function Dashboard({
               }
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
             >
-              <option value="new">New View</option>
-              <option value="warm">Warm Like</option>
-              <option value="closed">Converted</option>
+              <option value="new">New</option>
+              <option value="warm">Warm</option>
+              <option value="closed">Closed</option>
             </select>
           </div>
           <button
             type="submit"
-            className="w-full py-3 rounded-full bg-rose-500 text-white font-extrabold text-sm inline-flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-full bg-rose-500 text-white font-extrabold text-sm"
           >
-            <i className="fa-solid fa-heart" /> Save Like / Lead
+            Save Lead
           </button>
         </form>
       </Modal>
@@ -3138,17 +3150,13 @@ export default function Dashboard({
       <Modal
         open={payoutModal}
         onClose={() => setPayoutModal(false)}
-        title="View Payout"
+        title="Request Payout"
         subtitle={
           <>
-            Available balance:{" "}
+            Available:{" "}
             <strong className="text-[#4ade80]">
               {money(analytics.availableBalance)}
-            </strong>{" "}
-            <span className="text-slate-500">
-              (earned {money(analytics.totalProfit)} − paid out{" "}
-              {money(analytics.paidOut)})
-            </span>
+            </strong>
           </>
         }
         maxW="max-w-sm"
@@ -3166,68 +3174,35 @@ export default function Dashboard({
               onChange={(e: ChangeEvent<HTMLInputElement>) =>
                 setPayoutAmount(e.target.value)
               }
-              placeholder="10000"
+              placeholder="5000"
               required
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
             />
+            <p className="text-[10px] text-slate-500 mt-1">
+              Min ₦100. Payouts are processed to your bank once approved.
+            </p>
           </div>
           <button
             type="submit"
-            disabled={payingOut || analytics.availableBalance < 100}
+            disabled={payingOut}
             className="w-full py-3 rounded-full bg-[#ff7a00] text-white font-extrabold text-sm disabled:opacity-60"
           >
-            {payingOut ? "Processing..." : "Request Payout"}
+            {payingOut ? "Requesting..." : "Request Payout"}
           </button>
-          <p className="text-[10px] text-slate-500 text-center">
-            Creates a payout request. A server-side function must actually
-            transfer funds and mark it paid.
-          </p>
         </form>
-
-        {payouts.length > 0 && (
-          <div className="mt-4 pt-4 border-t border-white/10">
-            <h4 className="text-xs font-extrabold mb-2">Recent payouts</h4>
-            <div className="space-y-1.5 max-h-40 overflow-y-auto">
-              {payouts.slice(0, 8).map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between text-[11px] py-1"
-                >
-                  <span className="text-slate-400">
-                    {timeAgo(p.created_at)}
-                  </span>
-                  <b>{money(p.amount)}</b>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${
-                      p.status === "paid"
-                        ? "bg-[#16a34a]/20 text-[#4ade80]"
-                        : p.status === "failed"
-                        ? "bg-rose-500/20 text-rose-300"
-                        : "bg-amber-400/20 text-amber-300"
-                    }`}
-                  >
-                    {p.status || "requested"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </Modal>
 
       {/* ================= TOAST ================= */}
-      <div
-        role="status"
-        aria-live="polite"
-        className={`fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 bg-[#0b1c30] border border-[#ff7a00]/40 text-white px-5 py-3 rounded-full text-xs font-extrabold shadow-2xl z-[200] transition-all duration-300 flex items-center gap-2 max-w-[90vw] ${
-          toast
-            ? "translate-y-0 opacity-100"
-            : "translate-y-32 opacity-0 pointer-events-none"
-        }`}
-      >
-        <i className="fa-solid fa-circle-check text-[#16a34a]" />{" "}
-        <span className="truncate">{toast}</span>
-      </div>
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[200] bg-[#0b1c30] border border-white/15 text-white px-5 py-3 rounded-md text-sm font-semibold shadow-2xl"
+        >
+          <i className="fa-solid fa-circle-check text-[#4ade80] mr-2" />
+          {toast}
+        </div>
+      )}
     </div>
   );
 }
