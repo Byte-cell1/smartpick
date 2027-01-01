@@ -8,6 +8,7 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { supabase } from "./supabaseClient";
+import { normalizeHandle } from "./utils/handle";
 
 /* ================= TYPES ================= */
 export type DashboardUser = {
@@ -81,11 +82,7 @@ type Store = {
   created_at: string;
 };
 
-type SidebarItem = {
-  id: string;
-  label: string;
-  icon: string;
-};
+type SidebarItem = { id: string; label: string; icon: string };
 
 type Kpi = {
   label: string;
@@ -95,11 +92,7 @@ type Kpi = {
 };
 
 type ChartKey = [string, string];
-
-type ChartDatum = {
-  label: string;
-  [key: string]: number | string;
-};
+type ChartDatum = { label: string; [key: string]: number | string };
 
 type Analytics = {
   paidOrders: Order[];
@@ -150,6 +143,11 @@ type AggregatedUser = {
 
 /* ================= CONSTANTS ================= */
 const LOCALE = "en-NG";
+const ORIGIN =
+  typeof window !== "undefined" && window.location?.origin
+    ? window.location.origin
+    : "http://localhost:5173";
+
 const money = (n: number | string | null | undefined): string =>
   "₦" + Number(n || 0).toLocaleString(LOCALE, { maximumFractionDigits: 0 });
 
@@ -171,21 +169,26 @@ const CATEGORY_OPTIONS = [
   { value: "service", label: "Service" },
 ];
 
+// Dark + orange + emerald palette (no purple)
 const AVATAR_COLORS = [
-  "bg-[#ff7a00]", "bg-[#16a34a]", "bg-[#7c3aed]",
-  "bg-[#e11d48]", "bg-[#0284c7]", "bg-[#d97706]",
+  "bg-[#ff7a00]",
+  "bg-[#10b981]",
+  "bg-[#0ea5e9]",
+  "bg-[#f43f5e]",
+  "bg-[#eab308]",
+  "bg-[#14b8a6]",
 ];
 
 const STATUS_TONES: Record<string, string> = {
-  paid: "bg-[#16a34a]/20 text-[#4ade80]",
-  completed: "bg-[#16a34a]/20 text-[#4ade80]",
-  pending: "bg-amber-400/20 text-amber-300",
-  failed: "bg-rose-500/20 text-rose-300",
-  refunded: "bg-slate-500/20 text-slate-300",
+  paid: "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30",
+  completed: "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30",
+  pending: "bg-amber-400/15 text-amber-300 border border-amber-400/30",
+  failed: "bg-rose-500/15 text-rose-300 border border-rose-500/30",
+  refunded: "bg-slate-500/20 text-slate-300 border border-white/10",
 };
 
 const cardCls =
-  "min-w-0 bg-gradient-to-b from-[#0f1c34] to-[#0b1528] border border-white/[0.08] rounded-2xl p-4 sm:p-5";
+  "min-w-0 bg-[#0f141d] border border-white/[0.07] rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_rgba(0,0,0,0.25)]";
 
 /* ================= HELPERS ================= */
 function timeAgo(dateStr: string | null | undefined): string {
@@ -243,6 +246,11 @@ function csvCell(v: unknown): string {
   return `"${(/^[=+@-]/.test(t) ? "'" + t : t).replace(/"/g, '""')}"`;
 }
 
+function storefrontUrl(slug: string | undefined | null): string {
+  const clean = normalizeHandle(slug || "");
+  return clean ? `${ORIGIN}/@${clean}` : `${ORIGIN}/@yourhandle`;
+}
+
 /* ================= HOOKS ================= */
 function useToast(): [string, (msg: string) => void] {
   const [toast, setToast] = useState("");
@@ -281,10 +289,7 @@ function useEscape(onEscape: () => void, active = true): void {
   }, [onEscape, active]);
 }
 
-function useFocusTrap(
-  ref: RefObject<HTMLElement | null>,
-  active = true
-): void {
+function useFocusTrap(ref: RefObject<HTMLElement | null>, active = true): void {
   useEffect(() => {
     if (!active || !ref.current) return;
     const el = ref.current;
@@ -322,10 +327,10 @@ function Delta({ value }: { value: number | null }) {
     value === null ? "—" : `${value >= 0 ? "▲" : "▼"} ${Math.abs(value)}%`;
   const tone =
     value === null
-      ? "bg-slate-700 text-slate-200"
+      ? "bg-white/10 text-slate-400"
       : value >= 0
-      ? "bg-[#14532d] text-[#86efac]"
-      : "bg-[#4c0519] text-[#fda4af]";
+      ? "bg-emerald-500/15 text-emerald-300"
+      : "bg-rose-500/15 text-rose-300";
   return (
     <span
       className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold ${tone}`}
@@ -396,7 +401,7 @@ function AreaChart({
                   <path
                     d={`${c.d} L ${last} 100 L ${50 / n} 100 Z`}
                     fill={color}
-                    opacity="0.22"
+                    opacity="0.16"
                   />
                 )}
                 <path
@@ -420,7 +425,7 @@ function AreaChart({
                 .map(([k]) => format(d[k] ?? 0))
                 .join(", ")}`}
               className={`flex-1 outline-none ${
-                hover === i ? "bg-white/[0.06]" : ""
+                hover === i ? "bg-white/[0.04]" : ""
               }`}
               onPointerEnter={() => setHover(i)}
               onFocus={() => setHover(i)}
@@ -433,7 +438,7 @@ function AreaChart({
         </div>
         {hover !== null && data[hover] && (
           <div
-            className="absolute top-0 z-10 bg-white text-[#0b1c30] rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold whitespace-nowrap pointer-events-none shadow-lg"
+            className="absolute top-0 z-10 bg-white text-[#070b12] rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold whitespace-nowrap pointer-events-none shadow-lg"
             style={{
               left: `${((hover + 0.5) / n) * 100}%`,
               transform: `translateX(${
@@ -497,7 +502,7 @@ function Sparkline({
 
 const Sk = ({ className = "" }: { className?: string }) => (
   <div
-    className={`rounded-2xl bg-white/[0.07] motion-safe:animate-pulse ${className}`}
+    className={`rounded-2xl bg-white/[0.06] motion-safe:animate-pulse ${className}`}
   />
 );
 
@@ -552,26 +557,16 @@ function SkeletonView({ tab }: { tab: string }) {
     );
   return (
     <div className="space-y-5" aria-busy="true">
-      <Sk className="h-9 w-48" />
+      <Sk className="h-9 w-56" />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[1, 2, 3, 4].map((n) => (
-          <Sk key={n} className="h-[88px]" />
+          <Sk key={n} className="h-[96px]" />
         ))}
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {[1, 2, 3].map((n) => (
           <Sk key={n} className="h-[230px]" />
         ))}
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-3 rounded-2xl border border-white/[0.08] p-4 space-y-3">
-          {[1, 2, 3, 4].map((n) => (
-            <Sk key={n} className="h-11" />
-          ))}
-        </div>
-        <Sk className="h-[270px] xl:col-span-4" />
-        <Sk className="h-[270px] xl:col-span-3" />
-        <Sk className="h-[270px] xl:col-span-2" />
       </div>
     </div>
   );
@@ -606,13 +601,13 @@ function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`w-full ${maxW} rounded-3xl p-5 sm:p-6 bg-[#0b1528] border border-white/10 shadow-2xl relative max-h-[92vh] overflow-y-auto text-white`}
+        className={`w-full ${maxW} rounded-3xl p-5 sm:p-6 bg-[#0f141d] border border-white/10 shadow-2xl relative max-h-[92vh] overflow-y-auto text-white`}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/[0.05] text-slate-400 grid place-items-center hover:text-white"
+          className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/[0.06] text-slate-400 grid place-items-center hover:text-white text-base"
         >
           <i className="fa-solid fa-xmark" />
         </button>
@@ -684,6 +679,81 @@ export default function Dashboard({
   const [busy, setBusy] = useState(false);
 
   const userId = user?.id;
+  const storeUrl = storefrontUrl(store?.slug);
+  const displayName =
+    user?.name || user?.email?.split("@")[0] || "My Account";
+
+  // Persist sidebar mode
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("sp_sidebar_collapsed");
+      if (saved === "1") setSidebarCollapsed(true);
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem("sp_sidebar_collapsed", sidebarCollapsed ? "1" : "0");
+    } catch {}
+  }, [sidebarCollapsed]);
+
+  // Lock body scroll while mobile drawer open
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevBody = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevBody;
+      document.documentElement.style.overflow = prevHtml;
+    };
+  }, [mobileMenuOpen]);
+
+  const copyStoreLink = useCallback(async () => {
+    if (!store?.slug) {
+      fireToast("Store handle is still setting up…");
+      return;
+    }
+    const url = storefrontUrl(store.slug);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = url;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      fireToast("Store link copied");
+    } catch {
+      fireToast("Could not copy — long-press the link to copy");
+    }
+  }, [store?.slug, fireToast]);
+
+  const shareStore = useCallback(async () => {
+    if (!store?.slug) {
+      fireToast("Your store is still setting up");
+      return;
+    }
+    const url = storefrontUrl(store.slug);
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: store.name || `@${store.slug} on SmartPick`,
+          text: "Check out my store on SmartPick",
+          url,
+        });
+      } else {
+        await copyStoreLink();
+      }
+    } catch {
+      // user cancelled share
+    }
+  }, [store, copyStoreLink, fireToast]);
 
   const safeQuery = useCallback(
     async <T,>(
@@ -722,38 +792,67 @@ export default function Dashboard({
 
     const name = user?.name || authUser.email?.split("@")[0] || "My";
 
-    // ✅ Use the handle picked at signup (user_metadata.store_name) as the slug,
-    //    so /@handle resolves on the public Storefront page.
-    const rawHandle =
-      (authUser.user_metadata?.store_name as string | undefined) ||
-      name.toLowerCase();
-    const slug = rawHandle
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
+    const metaStoreName = authUser.user_metadata?.store_name as
+      | string
+      | undefined;
+    const metaFullName = authUser.user_metadata?.full_name as
+      | string
+      | undefined;
+    const emailPrefix = authUser.email?.split("@")[0] || "";
 
+    const slug =
+      normalizeHandle(metaStoreName || "") ||
+      normalizeHandle(metaFullName || "") ||
+      normalizeHandle(emailPrefix) ||
+      normalizeHandle(name) ||
+      "store";
+
+    if (import.meta.env?.DEV) {
+      // eslint-disable-next-line no-console
+      console.log("[createOrGetStore] handle source", {
+        metaStoreName,
+        metaFullName,
+        emailPrefix,
+        slug,
+      });
+    }
+
+    await safeQuery(() =>
+      supabase.from("profiles").upsert(
+        {
+          id: authUser.id,
+          full_name: name,
+          role: user?.role || "seller",
+        },
+        { onConflict: "id", ignoreDuplicates: true }
+      )
+    );
     await safeQuery(() =>
       supabase
         .from("profiles")
-        .upsert(
-          {
-            id: authUser.id,
-            full_name: name,
-            handle: slug,              // ✅ store handle for public lookup
-            role: user?.role || "seller",
-          },
-          { onConflict: "id", ignoreDuplicates: true }
-        )
+        .update({ handle: slug })
+        .eq("id", authUser.id)
+        .or("handle.is.null,handle.eq.")
     );
 
-    const made = await safeQuery(() =>
+    let made = await safeQuery(() =>
       supabase
         .from("stores")
         .insert({ owner_id: authUser.id, name: `${name} Store`, slug })
         .select("*")
         .single()
     );
+
+    if (made.error && /duplicate|unique/i.test(made.error.message)) {
+      const alt = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
+      made = await safeQuery(() =>
+        supabase
+          .from("stores")
+          .insert({ owner_id: authUser.id, name: `${name} Store`, slug: alt })
+          .select("*")
+          .single()
+      );
+    }
     if (made.error) throw new Error(made.error.message);
     if (!made.data) throw new Error("Could not create store");
     return made.data as Store;
@@ -1018,10 +1117,14 @@ export default function Dashboard({
     const totalProfit = total(paidOrders, payoutOf);
     const affiliateCommission = total(paidOrders, feeOf);
 
+    // Available = profit minus paid + in-flight payouts (fixes double-request)
+    const lockedPayouts = payouts
+      .filter((p) => p.status === "paid" || p.status === "requested" || p.status === "processing")
+      .reduce((s, p) => s + Number(p.amount || 0), 0);
     const paidOut = payouts
       .filter((p) => p.status === "paid")
       .reduce((s, p) => s + Number(p.amount || 0), 0);
-    const availableBalance = Math.max(0, totalProfit - paidOut);
+    const availableBalance = Math.max(0, totalProfit - lockedPayouts);
 
     const leadStats = {
       total: leads.length,
@@ -1035,8 +1138,7 @@ export default function Dashboard({
     const failedRate =
       orders.length > 0
         ? Math.round(
-            ((failedOrders.length + refundedOrders.length) / orders.length) *
-              100
+            ((failedOrders.length + refundedOrders.length) / orders.length) * 100
           )
         : 0;
 
@@ -1066,7 +1168,6 @@ export default function Dashboard({
       },
       kpis: [
         {
-          // ✅ Fixed: value, sparkline, and delta all refer to this month now
           label: "Sales this month",
           value: money(cur.sales),
           spark: series.map((d) => d.sales),
@@ -1089,8 +1190,8 @@ export default function Dashboard({
           delta: null,
         },
         {
-          label: "Awaiting payment",
-          value: money(total(pendingOrders, amountOf)),
+          label: "Available",
+          value: money(availableBalance),
           spark: series.map((d) => d.leads),
           delta: null,
         },
@@ -1149,7 +1250,7 @@ export default function Dashboard({
       list.push({
         id: `o-${o.id}`,
         icon: "fa-cart-shopping",
-        color: "bg-[#16a34a]",
+        color: "bg-emerald-500",
         title: "New sale",
         subject: o.product_title || "Product",
         right: `${money(o.amount)} • ${
@@ -1423,229 +1524,270 @@ export default function Dashboard({
 
   /* ================= RENDER ================= */
   return (
-    <div className="min-h-screen bg-[#060d19] text-white font-sans flex overflow-x-hidden">
+    <div className="h-screen overflow-hidden bg-[#070b12] text-slate-100 font-sans flex">
       <TopBar active={pending} />
       <style>{`
-        main > * { animation: spFade .35s ease-out; }
+        main > * { animation: spFade .3s ease-out; }
         @keyframes spFade { from { opacity: 0 } }
         main { font-variant-numeric: tabular-nums; }
         button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #ff7a00; outline-offset: 2px; }
         @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
         @media (prefers-reduced-motion: reduce) { main > * { animation: none; } }
+        .sp-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .sp-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,.22); border-radius: 999px; }
+        .sp-scroll::-webkit-scrollbar-track { background: transparent; }
       `}</style>
 
-      {/* ================= SIDEBAR ================= */}
+      {/* ================= DESKTOP SIDEBAR (own scrollbar, bigger, expanded vs mini) ================= */}
       <aside
-        className={`hidden md:flex flex-col justify-between bg-[#08111f] border-r border-white/[0.06] sticky top-0 h-screen z-40 transition-all duration-300 flex-shrink-0 ${
-          sidebarCollapsed ? "w-[76px] p-3 items-center" : "w-[230px] p-4"
+        className={`hidden md:flex flex-col h-screen sticky top-0 z-40 transition-all duration-300 flex-shrink-0 border-r border-white/[0.06] ${
+          sidebarCollapsed
+            ? "w-[76px] items-center bg-[#0b1018] px-2 py-4"
+            : "w-[280px] bg-[#0b1018] px-4 py-4"
         }`}
       >
-        <div className="w-full space-y-5">
-          <div className="flex items-center justify-between w-full">
-            {!sidebarCollapsed ? (
+        {!sidebarCollapsed ? (
+          <>
+            {/* Brand + collapse */}
+            <div className="w-full pb-4 border-b border-white/[0.06] flex items-center justify-between">
               <button
                 type="button"
                 onClick={onBack}
-                className="flex items-center gap-2.5 font-extrabold text-base tracking-tight"
+                className="font-extrabold text-lg tracking-tight text-white"
               >
-                <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#ff7a00] to-[#16a34a] grid place-items-center text-white text-sm shadow-md">
-                  <i className="fa-solid fa-bolt" />
-                </span>
-                <span>SmartPick</span>
+                Smart<span className="text-[#ff7a00]">Pick</span>
               </button>
-            ) : (
-              <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#ff7a00] to-[#16a34a] grid place-items-center text-white text-sm mx-auto">
-                <i className="fa-solid fa-bolt" />
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setSidebarCollapsed((c) => !c)}
-              aria-label={
-                sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
-              }
-              className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 text-slate-400 grid place-items-center hover:text-white"
-            >
-              <i
-                className={`fa-solid ${
-                  sidebarCollapsed ? "fa-angles-right" : "fa-angles-left"
-                } text-xs`}
-              />
-            </button>
-          </div>
-
-          <nav className="space-y-1 w-full">
-            {SIDEBAR_ITEMS.map((item) => {
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  title={item.label}
-                  className={`w-full flex items-center gap-3 rounded-xl text-xs font-bold transition ${
-                    sidebarCollapsed ? "justify-center p-3" : "px-3.5 py-2.5"
-                  } ${
-                    active
-                      ? "bg-gradient-to-r from-[#ff7a00] to-[#ff8e24] text-white shadow-md shadow-orange-950/40"
-                      : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
-                  }`}
-                >
-                  <i
-                    className={`fa-solid ${item.icon} text-xs w-4 text-center`}
-                  />
-                  {!sidebarCollapsed && (
-                    <span className="truncate">{item.label}</span>
-                  )}
-                  {!sidebarCollapsed &&
-                    item.id === "pending" &&
-                    analytics.pendingOrders.length > 0 && (
-                      <span className="ml-auto px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[0.6rem]">
-                        {analytics.pendingOrders.length}
-                      </span>
-                    )}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="border-t border-white/[0.06] pt-3 space-y-1 w-full">
-            {[
-              {
-                label: "Add Product",
-                icon: "fa-plus",
-                color: "text-[#16a34a]",
-                onClick: () => setProductModal(true),
-              },
-              {
-                label: "Record Order",
-                icon: "fa-cart-plus",
-                color: "text-[#ff7a00]",
-                onClick: () => setOrderModal(true),
-              },
-              {
-                label: "Log Like / Lead",
-                icon: "fa-heart",
-                color: "text-rose-400",
-                onClick: () => setLikeModal(true),
-              },
-            ].map((b) => (
               <button
-                key={b.label}
                 type="button"
-                onClick={b.onClick}
-                className={`w-full flex items-center gap-3 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/[0.04] transition ${
-                  sidebarCollapsed ? "justify-center p-3" : "px-3.5 py-2.5"
-                }`}
+                onClick={() => setSidebarCollapsed(true)}
+                title="Mini icon mode"
+                aria-label="Mini icon mode"
+                className="w-10 h-10 rounded-xl bg-white/[0.05] text-slate-300 grid place-items-center hover:text-white text-base"
               >
-                <i className={`fa-solid ${b.icon} ${b.color} w-4 text-center`} />
-                {!sidebarCollapsed && <span>{b.label}</span>}
+                <i className="fa-solid fa-angles-left" />
               </button>
-            ))}
-          </div>
-        </div>
+            </div>
 
-        <div className="w-full pt-3 border-t border-white/[0.06]">
-          <button
-            type="button"
-            onClick={onLogout}
-            className={`w-full flex items-center gap-3 rounded-xl text-xs font-bold text-rose-400 hover:bg-rose-500/10 transition ${
-              sidebarCollapsed ? "justify-center p-3" : "px-3.5 py-2.5"
-            }`}
-          >
-            <i className="fa-solid fa-right-from-bracket w-4 text-center" />
-            {!sidebarCollapsed && <span>Log Out</span>}
-          </button>
-        </div>
+            {/* Account row */}
+            <div className="w-full py-4 border-b border-white/[0.06] flex items-center gap-3">
+              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#ff7a00] to-[#10b981] text-white font-extrabold text-sm grid place-items-center flex-shrink-0">
+                {initialsOf(displayName)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <b className="block text-sm font-extrabold text-white truncate capitalize">
+                  {displayName}
+                </b>
+                <span className="block text-[11px] text-slate-400 truncate">
+                  {store?.slug ? `@${store.slug}` : "My Account"}
+                </span>
+              </div>
+              <i className="fa-solid fa-chevron-down text-xs text-slate-500" />
+            </div>
+
+            {/* Scrollable menu */}
+            <div className="sp-scroll w-full overflow-y-auto flex-1 pt-4 pb-2">
+              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 pb-3 px-1">
+                Menu
+              </div>
+              <nav className="space-y-1.5">
+                {SIDEBAR_ITEMS.map((item) => {
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      title={item.label}
+                      className={`w-full flex items-center gap-3.5 rounded-xl text-sm font-semibold transition px-3.5 py-3.5 ${
+                        active
+                          ? "bg-[#ff7a00]/15 text-white border border-[#ff7a00]/40"
+                          : "text-slate-300 hover:bg-white/[0.06] hover:text-white border border-transparent"
+                      }`}
+                    >
+                      <i
+                        className={`fa-solid ${item.icon} text-lg w-6 text-center ${
+                          active ? "text-[#ff7a00]" : "text-slate-400"
+                        }`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                      {item.id === "pending" &&
+                        analytics.pendingOrders.length > 0 && (
+                          <span className="ml-auto w-2.5 h-2.5 rounded-full bg-[#0ea5e9]" />
+                        )}
+                    </button>
+                  );
+                })}
+
+                <div className="my-3 border-t border-white/[0.06]" />
+
+                {[
+                  { label: "Add Product", icon: "fa-plus", onClick: () => setProductModal(true) },
+                  { label: "Record Order", icon: "fa-cart-plus", onClick: () => setOrderModal(true) },
+                  { label: "Log Like / Lead", icon: "fa-heart", onClick: () => setLikeModal(true) },
+                  { label: "Share Store", icon: "fa-share-nodes", onClick: shareStore },
+                ].map((b) => (
+                  <button
+                    key={b.label}
+                    type="button"
+                    onClick={b.onClick}
+                    className="w-full flex items-center gap-3.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/[0.06] hover:text-white transition px-3.5 py-3.5"
+                  >
+                    <i className={`fa-solid ${b.icon} text-lg w-6 text-center text-slate-400`} />
+                    <span>{b.label}</span>
+                  </button>
+                ))}
+              </nav>
+            </div>
+
+            <div className="w-full pt-3 border-t border-white/[0.06]">
+              <button
+                type="button"
+                onClick={onLogout}
+                className="w-full flex items-center gap-3.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/[0.06] hover:text-white transition px-3.5 py-3.5"
+              >
+                <i className="fa-solid fa-power-off text-lg w-6 text-center text-slate-400" />
+                <span>Log Out</span>
+              </button>
+            </div>
+          </>
+        ) : (
+          /* ---- Mini rail ---- */
+          <>
+            <div className="w-full flex flex-col items-center pb-4 border-b border-white/[0.06]">
+              <button
+                type="button"
+                onClick={onBack}
+                className="font-extrabold text-xl text-[#ff7a00]"
+                title="SmartPick"
+              >
+                S
+              </button>
+            </div>
+            <div
+              className="w-11 h-11 rounded-full bg-gradient-to-br from-[#ff7a00] to-[#10b981] text-white font-extrabold text-sm grid place-items-center my-4"
+              title={displayName}
+            >
+              {initialsOf(displayName)}
+            </div>
+            <div className="sp-scroll w-full overflow-y-auto flex-1 pt-2 pb-2">
+              <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500 text-center pb-2">
+                Menu
+              </div>
+              <nav className="flex flex-col items-center gap-1.5">
+                {SIDEBAR_ITEMS.map((item) => {
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      title={item.label}
+                      aria-label={item.label}
+                      className={`relative w-12 h-12 rounded-xl grid place-items-center transition text-lg ${
+                        active
+                          ? "bg-[#ff7a00]/15 text-[#ff7a00] border border-[#ff7a00]/40"
+                          : "text-slate-400 hover:bg-white/[0.06] hover:text-white border border-transparent"
+                      }`}
+                    >
+                      <i className={`fa-solid ${item.icon}`} />
+                      {item.id === "pending" &&
+                        analytics.pendingOrders.length > 0 && (
+                          <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#0ea5e9]" />
+                        )}
+                    </button>
+                  );
+                })}
+
+                <div className="w-8 my-3 border-t border-white/[0.06]" />
+
+                {[
+                  { label: "Add Product", icon: "fa-plus", onClick: () => setProductModal(true) },
+                  { label: "Record Order", icon: "fa-cart-plus", onClick: () => setOrderModal(true) },
+                  { label: "Log Like / Lead", icon: "fa-heart", onClick: () => setLikeModal(true) },
+                  { label: "Share Store", icon: "fa-share-nodes", onClick: shareStore },
+                ].map((b) => (
+                  <button
+                    key={b.label}
+                    type="button"
+                    onClick={b.onClick}
+                    title={b.label}
+                    aria-label={b.label}
+                    className="w-12 h-12 rounded-xl grid place-items-center text-slate-400 hover:bg-white/[0.06] hover:text-white transition text-lg"
+                  >
+                    <i className={`fa-solid ${b.icon}`} />
+                  </button>
+                ))}
+              </nav>
+            </div>
+            <div className="w-full pt-3 border-t border-white/[0.06] flex flex-col items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(false)}
+                title="Full sidebar"
+                aria-label="Full sidebar"
+                className="w-12 h-12 rounded-xl grid place-items-center text-slate-300 hover:bg-white/[0.06] hover:text-white transition text-lg"
+              >
+                <i className="fa-solid fa-angles-right" />
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Log Out"
+                aria-label="Log Out"
+                className="w-12 h-12 rounded-xl grid place-items-center text-slate-300 hover:bg-white/[0.06] hover:text-white transition text-lg"
+              >
+                <i className="fa-solid fa-power-off" />
+              </button>
+            </div>
+          </>
+        )}
       </aside>
 
-      {/* ================= MAIN ================= */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 bg-[#060d19]/90 backdrop-blur-md border-b border-white/[0.06] px-4 sm:px-6 py-3 flex items-center gap-3">
+      {/* ================= MAIN COLUMN ================= */}
+      <div className="flex-1 min-w-0 h-screen overflow-y-auto sp-scroll">
+        <header className="sticky top-0 z-30 bg-[#070b12]/90 backdrop-blur-md border-b border-white/[0.06] px-4 sm:px-6 py-3 flex items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open menu"
-            className="md:hidden w-9 h-9 rounded-xl bg-[#0b1528] border border-white/10 grid place-items-center"
+            className="md:hidden w-10 h-10 rounded-xl bg-white/[0.05] border border-white/10 grid place-items-center text-slate-200"
           >
-            <i className="fa-solid fa-bars text-xs" />
+            <i className="fa-solid fa-bars text-base" />
           </button>
+
+          <div className="flex-1 min-w-0">
+            <div className="hidden sm:flex items-center gap-2 max-w-md bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2">
+              <i className="fa-solid fa-magnifying-glass text-slate-500 text-xs" />
+              <input
+                placeholder="Search anything..."
+                className="flex-1 bg-transparent text-xs outline-none text-slate-200 placeholder:text-slate-500"
+              />
+            </div>
+          </div>
 
           <button
             type="button"
-            onClick={onBack}
-            className="flex items-center gap-2 font-extrabold text-sm sm:text-base"
+            onClick={copyStoreLink}
+            title={storeUrl}
+            aria-label={`Copy public store link ${storeUrl}`}
+            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-bold text-slate-300 hover:border-[#ff7a00]/50 hover:text-white transition max-w-[260px]"
           >
-            <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#ff7a00] to-[#16a34a] grid place-items-center text-white text-xs">
-              <i className="fa-solid fa-bolt" />
+            <i className="fa-solid fa-store text-[#ff7a00] text-[0.75rem]" />
+            <span className="truncate">
+              {store?.slug
+                ? `${ORIGIN.replace(/^https?:\/\//, "")}/@${store.slug}`
+                : "Public store"}
             </span>
-            <span className="hidden sm:inline">SmartPick</span>
+            <i className="fa-regular fa-copy text-[0.75rem] text-slate-500" />
           </button>
 
-          <div className="ml-auto flex items-center gap-2">
-            <button
-              type="button"
-              disabled={!store}
-              onClick={() => store && fetchData(store.id)}
-              title={
-                updatedAt
-                  ? `Updated ${updatedAt.toLocaleTimeString()}. Tap to refresh.`
-                  : "Refresh"
-              }
-              className="h-9 px-3 rounded-full bg-[#0b1528] border border-white/[0.08] text-[11px] font-bold flex items-center gap-1.5"
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  live ? "bg-[#22c55e]" : "bg-amber-400"
-                }`}
-              />
-              <span className="hidden sm:inline">
-                {live ? "Live" : "Auto-refresh"}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setLikeModal(true)}
-              className="w-9 h-9 rounded-full bg-[#0b1528] border border-white/[0.06] grid place-items-center text-rose-400 hover:text-white"
-              title="Likes & Leads"
-              aria-label="Likes and leads"
-            >
-              <i className="fa-solid fa-heart text-xs" />
-            </button>
-            <button
-              type="button"
-              onClick={() => fireToast(`${leads.length} leads recorded`)}
-              className="w-9 h-9 rounded-full bg-[#0b1528] border border-white/[0.06] grid place-items-center text-slate-300 hover:text-white"
-              title="Notifications"
-              aria-label="Notifications"
-            >
-              <i className="fa-regular fa-bell text-xs" />
-            </button>
-            <div className="w-9 h-9 rounded-full bg-[#ff7a00] text-white font-extrabold text-xs grid place-items-center">
-              {(user?.name || user?.email || "N")[0].toUpperCase()}
-            </div>
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#ff7a00] to-[#10b981] text-white font-extrabold text-xs grid place-items-center">
+            {initialsOf(displayName)}
           </div>
         </header>
 
-        <div className="lg:hidden flex gap-2 overflow-x-auto px-4 py-2.5 border-b border-white/[0.06] bg-[#08111f]">
-          {SIDEBAR_ITEMS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id)}
-              className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap flex items-center gap-1.5 ${
-                activeTab === t.id
-                  ? "bg-[#ff7a00] text-white"
-                  : "bg-[#0b1528] text-slate-400 border border-white/[0.06]"
-              }`}
-            >
-              <i className={`fa-solid ${t.icon} text-[0.65rem]`} />
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        <main className="p-4 sm:p-6 space-y-5 max-w-[1600px] w-full mx-auto pb-28 md:pb-8">
+        {/* ================= MAIN CONTENT ================= */}
+        <main className="p-4 sm:p-6 space-y-5 max-w-[1600px] w-full mx-auto pb-10">
           {error && (
             <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold px-4 py-3 rounded-2xl flex justify-between items-center gap-2">
               <span className="truncate">{error}</span>
@@ -1663,91 +1805,303 @@ export default function Dashboard({
           {!pending && activeTab === "summary" && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                    Overview
+                <div className="min-w-0">
+                  <h1 className="text-xl sm:text-[28px] font-extrabold tracking-tight text-white truncate">
+                    Good morning, {displayName.split(" ")[0]}! 👋
                   </h1>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Here&apos;s your store overview for today
+                  </p>
+                </div>
+                {/* Desktop actions — hidden on mobile, in sidebar there */}
+                <div className="hidden sm:flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() =>
-                      fireToast(
-                        `Earnings ${money(
-                          analytics.totalEarnings
-                        )} | Commission ${money(
-                          analytics.affiliateCommission
-                        )} | Available ${money(analytics.availableBalance)}`
-                      )
-                    }
-                    className="px-3.5 py-1.5 rounded-full bg-[#ff7a00] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-md shadow-orange-950/30"
+                    onClick={shareStore}
+                    className="px-4 py-2 rounded-full bg-white/[0.05] border border-white/10 text-xs font-bold text-slate-200 hover:text-white inline-flex items-center gap-2"
                   >
-                    <i className="fa-solid fa-wand-magic-sparkles text-[0.7rem]" />{" "}
-                    Quick stats
+                    <i className="fa-solid fa-share-nodes text-[#ff7a00]" /> Share
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPayoutModal(true)}
+                    className="px-4 py-2 rounded-full bg-[#ff7a00] hover:bg-[#ff8a1f] text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-md shadow-orange-950/30 transition"
+                  >
+                    <i className="fa-solid fa-wallet text-[0.75rem]" /> View
+                    Payout
                   </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setOrderModal(true)}
-                  className="px-4 py-2 rounded-full bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-md shadow-green-950/30 transition"
-                >
-                  <i className="fa-solid fa-plus text-[0.7rem]" /> Record Order
-                </button>
               </div>
 
+              {/* KPIs */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                {analytics.kpis.map((k) => (
-                  <div key={k.label} className={cardCls}>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-slate-400">{k.label}</span>
-                      {k.delta !== null && <Delta value={k.delta} />}
+                {analytics.kpis.map((k, i) => {
+                  const chip =
+                    i === 0
+                      ? "bg-[#ff7a00]/15 text-[#ff7a00]"
+                      : i === 1
+                      ? "bg-emerald-500/15 text-emerald-300"
+                      : i === 2
+                      ? "bg-sky-500/15 text-sky-300"
+                      : "bg-rose-500/15 text-rose-300";
+                  const icon =
+                    i === 0
+                      ? "fa-chart-column"
+                      : i === 1
+                      ? "fa-bag-shopping"
+                      : i === 2
+                      ? "fa-calculator"
+                      : "fa-wallet";
+                  return (
+                    <div key={k.label} className={cardCls}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`w-10 h-10 rounded-xl ${chip} grid place-items-center`}
+                        >
+                          <i className={`fa-solid ${icon} text-base`} />
+                        </span>
+                        {k.delta !== null && <Delta value={k.delta} />}
+                      </div>
+                      <span className="block text-xs text-slate-400 mt-3">
+                        {k.label}
+                      </span>
+                      <b className="block text-lg sm:text-2xl font-extrabold text-white mt-0.5 truncate">
+                        {k.value}
+                      </b>
+                      <div className="mt-1 -mb-1 opacity-80">
+                        <Sparkline values={k.spark} height={22} color="#ff7a00" />
+                      </div>
                     </div>
-                    <b className="block text-xl sm:text-2xl font-extrabold mt-1 truncate">
-                      {k.value}
-                    </b>
-                    <div className="mt-2 -mb-1">
-                      <Sparkline values={k.spark} height={26} />
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-4 relative bg-gradient-to-br from-[#ff7a00] via-[#ff8a1f] to-[#ff6a00] text-[#0b1c30] rounded-[22px] p-5 overflow-hidden shadow-xl flex flex-col justify-between min-h-[230px]">
-                  <div className="absolute -right-12 -bottom-12 w-48 h-48 rounded-full border border-[#0b1c30]/10 pointer-events-none" />
-                  <div className="absolute -right-6 -bottom-6 w-36 h-36 rounded-full border border-[#0b1c30]/10 pointer-events-none" />
-
-                  <div className="flex justify-between items-start relative z-10">
-                    <span className="text-sm font-extrabold">
-                      Total Earnings
+              {/* Storefront link — kept on mobile because it's the main thing to copy */}
+              <div className={cardCls}>
+                <div className="flex items-center justify-between gap-3 mb-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-10 h-10 rounded-xl bg-[#ff7a00]/15 text-[#ff7a00] grid place-items-center flex-shrink-0">
+                      <i className="fa-solid fa-store text-base" />
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setPayoutModal(true)}
-                      aria-label="Open payout"
-                      className="w-9 h-9 rounded-full bg-[#0b1c30] text-[#ff7a00] grid place-items-center text-xs shadow-md"
-                    >
-                      <i className="fa-solid fa-arrow-up-right-from-square" />
-                    </button>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-extrabold text-white">
+                        Storefront link
+                      </h3>
+                      <p className="text-[11px] text-slate-400">
+                        Share on WhatsApp, TikTok, X or your bio.
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={store?.slug ? `/@${store.slug}` : "#"}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3 py-1.5 rounded-full bg-white/[0.05] border border-white/10 text-[11px] font-bold text-slate-300 hover:text-white inline-flex items-center gap-1.5 flex-shrink-0"
+                  >
+                    Open{" "}
+                    <i className="fa-solid fa-arrow-up-right-from-square text-[0.6rem]" />
+                  </a>
+                </div>
+                <div className="flex items-stretch gap-2">
+                  <div className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[#070b12] border border-white/10 text-xs sm:text-sm font-mono text-slate-300 truncate">
+                    {storeUrl}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={copyStoreLink}
+                    disabled={!store?.slug}
+                    className="px-4 rounded-xl bg-[#ff7a00] hover:bg-[#ff8a1f] text-white text-xs font-extrabold inline-flex items-center gap-2 disabled:opacity-50 transition flex-shrink-0"
+                  >
+                    <i className="fa-regular fa-copy" /> Copy
+                  </button>
+                </div>
+              </div>
+
+              {/* Performance + Online */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div className={`${cardCls} lg:col-span-8`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-white">
+                        Performance
+                      </h3>
+                      <p className="text-[11px] text-slate-400">
+                        Sales growth &amp; leads
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 text-[10px] font-bold">
+                      <span className="inline-flex items-center gap-1.5 text-slate-400">
+                        <span className="w-2 h-2 rounded-full bg-[#ff7a00]" />
+                        Sales
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-slate-400">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                        Leads
+                      </span>
+                      <select
+                        value={salesRange}
+                        onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                          setSalesRange(e.target.value)
+                        }
+                        aria-label="Sales range"
+                        className="px-2.5 py-1 rounded-full bg-[#0b1018] border border-white/10 text-[10px] font-bold text-slate-300 outline-none"
+                      >
+                        <option value="Last 6 Months">Last 6 Months</option>
+                        <option value="Last 12 Months">Last 12 Months</option>
+                      </select>
+                    </div>
+                  </div>
+                  <AreaChart
+                    ariaLabel="Sales and leads trend"
+                    height={180}
+                    data={analytics.series as unknown as ChartDatum[]}
+                    keys={[
+                      ["sales", "#ff7a00"],
+                      ["leads", "#10b981"],
+                    ]}
+                  />
+                </div>
+
+                <div className="lg:col-span-4 flex flex-col gap-4">
+                  <div className="rounded-2xl p-5 text-white bg-gradient-to-br from-[#0f3d2e] via-[#0c2a23] to-[#0b1018] border border-emerald-500/30 shadow-lg">
+                    <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-300">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                      Online Now
+                    </div>
+                    <div className="flex items-end justify-between mt-2">
+                      <b className="text-4xl font-black leading-none">
+                        {analytics.newLeadsCount + analytics.paidOrders.length}
+                      </b>
+                      <div className="flex -space-x-2">
+                        {[0, 1, 2, 3].map((n) => (
+                          <span
+                            key={n}
+                            className={`w-7 h-7 rounded-full ${
+                              AVATAR_COLORS[n]
+                            } border-2 border-[#0b1018] text-[10px] font-extrabold grid place-items-center text-white`}
+                          >
+                            {String.fromCharCode(65 + n)}
+                          </span>
+                        ))}
+                        <span className="w-7 h-7 rounded-full bg-[#ff7a00] border-2 border-[#0b1018] text-[10px] font-extrabold grid place-items-center text-white">
+                          +
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-emerald-200/80 mt-2">
+                      Active leads &amp; orders
+                    </p>
                   </div>
 
-                  <div className="relative z-10 my-3">
-                    <div className="text-3xl sm:text-[2.5rem] font-black tracking-tight leading-none break-words">
+                  <div className={cardCls}>
+                    <h3 className="text-sm font-extrabold text-white mb-3">
+                      Funnel
+                    </h3>
+                    <div className="space-y-3 text-xs">
+                      {[
+                        {
+                          label: "Leads",
+                          value: analytics.totalLikes,
+                          pct: 100,
+                          bar: "bg-[#ff7a00]",
+                          chip: "bg-[#ff7a00]/15 text-[#ff7a00]",
+                          icon: "fa-users",
+                        },
+                        {
+                          label: "Warm",
+                          value: analytics.leadStats.warm + analytics.leadStats.new,
+                          pct: analytics.totalLikes
+                            ? Math.round(
+                                ((analytics.leadStats.warm +
+                                  analytics.leadStats.new) /
+                                  analytics.totalLikes) *
+                                  100
+                              )
+                            : 0,
+                          bar: "bg-emerald-400",
+                          chip: "bg-emerald-500/15 text-emerald-300",
+                          icon: "fa-heart",
+                        },
+                        {
+                          label: "Paid",
+                          value: analytics.paidOrders.length,
+                          pct: analytics.totalLikes
+                            ? Math.min(
+                                100,
+                                Math.round(
+                                  (analytics.paidOrders.length /
+                                    analytics.totalLikes) *
+                                    100
+                                )
+                              )
+                            : analytics.paidOrders.length > 0
+                            ? 100
+                            : 0,
+                          bar: "bg-sky-400",
+                          chip: "bg-sky-500/15 text-sky-300",
+                          icon: "fa-circle-check",
+                        },
+                      ].map((row) => (
+                        <div key={row.label} className="flex items-center gap-3">
+                          <span
+                            className={`w-9 h-9 rounded-lg ${row.chip} grid place-items-center flex-shrink-0`}
+                          >
+                            <i className={`fa-solid ${row.icon} text-sm`} />
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between">
+                              <span className="text-slate-300 font-semibold">
+                                {row.label}
+                              </span>
+                              <b className="text-slate-100">
+                                {row.value}
+                                <span className="text-slate-500 font-semibold">
+                                  {" "}
+                                  · {row.pct}%
+                                </span>
+                              </b>
+                            </div>
+                            <div className="h-1.5 rounded-full bg-white/[0.06] mt-1 overflow-hidden">
+                              <div
+                                className={`h-full ${row.bar}`}
+                                style={{ width: `${row.pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Earnings orange card + charts */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div className="lg:col-span-4 relative bg-gradient-to-br from-[#ff8a1f] via-[#ff7a00] to-[#e06500] text-white rounded-[22px] p-5 overflow-hidden shadow-xl shadow-orange-950/30 flex flex-col justify-between min-h-[220px]">
+                  <div className="absolute -right-12 -bottom-12 w-48 h-48 rounded-full border border-white/15 pointer-events-none" />
+                  <div className="absolute -right-6 -bottom-6 w-36 h-36 rounded-full border border-white/15 pointer-events-none" />
+
+                  <div className="relative z-10">
+                    <div className="flex items-center gap-2 text-xs font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-white/20 font-extrabold">
+                        ▲ {Math.max(0, analytics.change.sales ?? 0)}%
+                      </span>
+                      <span className="text-white/85">vs last month</span>
+                    </div>
+                    <div className="mt-4 text-3xl sm:text-[2.25rem] font-black tracking-tight leading-none break-words">
                       {money(analytics.totalEarnings)}
                     </div>
-                    <div className="mt-3 flex items-center gap-2 text-xs font-bold">
-                      <Delta value={analytics.change.sales} />
-                      <span className="text-[#0b1c30]/90">vs last month</span>
-                    </div>
+                    <p className="text-[11px] text-white/80 mt-1">
+                      Total Earnings
+                    </p>
                   </div>
 
-                  <div className="relative z-10 pt-3 border-t border-[#0b1c30]/15 flex items-center justify-between gap-2 text-[0.72rem] font-extrabold">
-                    <span>
-                      Available: {money(analytics.availableBalance)}
-                    </span>
+                  <div className="relative z-10 pt-3 border-t border-white/20 flex items-center justify-between gap-2 text-[0.72rem] font-extrabold">
+                    <span>Available: {money(analytics.availableBalance)}</span>
                     <button
                       type="button"
                       onClick={() => setPayoutModal(true)}
-                      className="px-3 py-1.5 rounded-full bg-[#0b1c30] text-white text-[0.7rem] inline-flex items-center gap-1.5 hover:bg-[#132a47] transition"
+                      className="px-3 py-1.5 rounded-full bg-[#0b1018] text-white text-[0.7rem] inline-flex items-center gap-1.5 hover:bg-[#111827] transition"
                     >
                       View Payout{" "}
                       <i className="fa-solid fa-arrow-right text-[0.6rem]" />
@@ -1755,259 +2109,35 @@ export default function Dashboard({
                   </div>
                 </div>
 
-                <div
-                  className={`${cardCls} lg:col-span-4 flex flex-col justify-between`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-slate-200">
+                <div className={`${cardCls} lg:col-span-5 flex flex-col justify-between`}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-white">
                         Affiliate Commission
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab("orders")}
-                        className="text-xs font-bold text-slate-400 hover:text-white underline"
-                      >
-                        View All
-                      </button>
+                      </h3>
+                      <p className="text-[11px] text-slate-400">All time</p>
                     </div>
-                    <div className="mt-2 flex items-baseline gap-2">
-                      <b className="text-2xl sm:text-3xl font-extrabold">
+                    <div className="flex items-baseline gap-2">
+                      <b className="text-2xl font-extrabold text-white">
                         {money(analytics.affiliateCommission)}
                       </b>
                       <Delta value={analytics.change.fee} />
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      All time. Badge compares this month to last.
-                    </p>
                   </div>
                   <AreaChart
                     ariaLabel="Affiliate commission trend"
+                    height={150}
                     data={analytics.series.map((d) => ({
                       label: d.label,
                       value: d.fee,
                     }))}
+                    keys={[["value", "#0ea5e9"]]}
                   />
                 </div>
 
-                <div
-                  className={`${cardCls} lg:col-span-4 flex flex-col justify-between`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-slate-200">
-                      Sales Overview
-                    </span>
-                    <select
-                      value={salesRange}
-                      onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-                        setSalesRange(e.target.value)
-                      }
-                      aria-label="Sales range"
-                      className="px-2.5 py-1 rounded-full bg-[#132238] border border-white/10 text-[11px] font-bold text-slate-200 outline-none"
-                    >
-                      <option value="Last 6 Months">Last 6 Months</option>
-                      <option value="Last 12 Months">Last 12 Months</option>
-                    </select>
-                  </div>
-
-                  <div className="mt-2 flex items-baseline gap-2">
-                    <b className="text-2xl sm:text-3xl font-extrabold">
-                      {money(analytics.totalEarnings)}
-                    </b>
-                    <Delta value={analytics.change.sales} />
-                  </div>
-
-                  <AreaChart
-                    ariaLabel="Sales and leads trend"
-                    data={analytics.series as unknown as ChartDatum[]}
-                    keys={[
-                      ["sales", "#ff7a00"],
-                      ["leads", "#22c55e"],
-                    ]}
-                  />
-                  <p className="text-[10px] text-slate-400">
-                    Orange is sales, green is leads (own scale).
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className={`${cardCls} md:col-span-2`}>
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-extrabold">
-                      Conversion Funnel
-                    </h3>
-                    <span className="text-[11px] text-slate-400">
-                      {analytics.conversionRate !== null
-                        ? `${analytics.conversionRate}% lead→paid`
-                        : "No leads yet"}
-                    </span>
-                  </div>
-                  {(() => {
-                    const stages = [
-                      {
-                        label: "New leads",
-                        value: analytics.leadStats.new,
-                        color: "bg-slate-500",
-                      },
-                      {
-                        label: "Warm leads",
-                        value: analytics.leadStats.warm,
-                        color: "bg-amber-400",
-                      },
-                      {
-                        label: "Converted",
-                        value: analytics.leadStats.closed,
-                        color: "bg-[#16a34a]",
-                      },
-                      {
-                        label: "Paid orders",
-                        value: analytics.paidOrders.length,
-                        color: "bg-[#ff7a00]",
-                      },
-                    ];
-                    const max = Math.max(...stages.map((s) => s.value), 1);
-                    return (
-                      <div className="space-y-2.5">
-                        {stages.map((s) => (
-                          <div
-                            key={s.label}
-                            className="flex items-center gap-3 text-xs"
-                          >
-                            <span className="w-24 text-slate-400 font-bold">
-                              {s.label}
-                            </span>
-                            <div className="flex-1 h-2 rounded-full bg-white/[0.05] overflow-hidden">
-                              <div
-                                className={`h-full ${s.color}`}
-                                style={{ width: `${(s.value / max) * 100}%` }}
-                              />
-                            </div>
-                            <b className="w-10 text-right">{s.value}</b>
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                <div className={cardCls}>
-                  <h3 className="text-sm font-extrabold mb-3">Quality</h3>
-                  <div className="space-y-3 text-xs">
-                    <div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-400">Conversion rate</span>
-                        <b>
-                          {analytics.conversionRate === null
-                            ? "—"
-                            : `${analytics.conversionRate}%`}
-                        </b>
-                      </div>
-                      <p className="text-[10px] text-slate-500 mt-0.5">
-                        Paid orders ÷ leads
-                      </p>
-                    </div>
-                    <div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-400">
-                          Failed / refunded
-                        </span>
-                        <b>{analytics.failedRate}%</b>
-                      </div>
-                      <p className="text-[10px] text-slate-500 mt-0.5">
-                        Of all {orders.length} orders
-                      </p>
-                    </div>
-                    <div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-400">Product likes</span>
-                        <b>{analytics.totalProductLikes}</b>
-                      </div>
-                      <p className="text-[10px] text-slate-500 mt-0.5">
-                        Separate from leads
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4">
-                <div
-                  className={`${cardCls} xl:col-span-3 flex flex-col justify-between`}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-extrabold">
-                      Top Selling Products
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("products")}
-                      className="text-[11px] font-bold text-slate-400 hover:text-white underline"
-                    >
-                      View All
-                    </button>
-                  </div>
-
-                  {analytics.displayTopProducts.length === 0 ? (
-                    <div className="text-center py-6">
-                      <p className="text-xs text-slate-500 mb-3">
-                        Add products or orders to see top sellers.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setProductModal(true)}
-                        className="px-3 py-1.5 rounded-full bg-[#ff7a00] text-white text-[11px] font-bold"
-                      >
-                        Add Product
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {analytics.displayTopProducts.map((p, idx) => (
-                        <div
-                          key={p.id || idx}
-                          className="flex items-center gap-3"
-                        >
-                          {p.image && !brokenImages[p.id] ? (
-                            <img
-                              src={p.image}
-                              alt={p.title}
-                              onError={() =>
-                                setBrokenImages((b) => ({
-                                  ...b,
-                                  [p.id]: true,
-                                }))
-                              }
-                              className="w-11 h-11 rounded-xl object-cover flex-shrink-0 bg-[#132238]"
-                            />
-                          ) : (
-                            <div className="w-11 h-11 rounded-xl bg-[#132238] text-[#ff7a00] grid place-items-center flex-shrink-0">
-                              <i className="fa-solid fa-box text-sm" />
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <b className="block text-xs truncate">{p.title}</b>
-                            <span className="text-[10px] text-slate-400">
-                              {p.category} • {p.sold} sold
-                            </span>
-                          </div>
-                          <div className="text-right flex-shrink-0">
-                            <b className="block text-xs">{money(p.price)}</b>
-                            <span className="text-[10px] font-bold text-[#4ade80]">
-                              You earn {money(p.perSale)}/sale
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div
-                  className={`${cardCls} xl:col-span-4 flex flex-col justify-between`}
-                >
-                  <div className="flex flex-wrap items-center gap-2 mb-3">
-                    <h3 className="text-sm font-extrabold mr-auto">
+                <div className={`${cardCls} lg:col-span-3 flex flex-col justify-between`}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-extrabold mr-auto text-white">
                       Monthly Profit
                     </h3>
                     <select
@@ -2024,34 +2154,187 @@ export default function Dashboard({
                   </div>
                   <AreaChart
                     ariaLabel="Monthly profit"
-                    height={176}
+                    height={150}
                     data={analytics.displayMonthly}
+                    keys={[["value", "#10b981"]]}
                   />
                 </div>
+              </div>
 
-                <div
-                  className={`${cardCls} xl:col-span-3 flex flex-col justify-between`}
-                >
+              {/* Conversion + Quality */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div className={`${cardCls} md:col-span-8`}>
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-extrabold">Recent Orders</h3>
+                    <h3 className="text-sm font-extrabold text-white">
+                      Conversion Funnel
+                    </h3>
+                    <span className="text-[11px] text-slate-400">
+                      {analytics.conversionRate !== null
+                        ? `${analytics.conversionRate}% lead→paid`
+                        : "No leads yet"}
+                    </span>
+                  </div>
+                  {(() => {
+                    const stages = [
+                      { label: "New leads", value: analytics.leadStats.new, color: "bg-slate-500" },
+                      { label: "Warm leads", value: analytics.leadStats.warm, color: "bg-amber-400" },
+                      { label: "Converted", value: analytics.leadStats.closed, color: "bg-emerald-500" },
+                      { label: "Paid orders", value: analytics.paidOrders.length, color: "bg-[#ff7a00]" },
+                    ];
+                    const max = Math.max(...stages.map((s) => s.value), 1);
+                    return (
+                      <div className="space-y-3">
+                        {stages.map((s) => (
+                          <div key={s.label} className="flex items-center gap-3 text-xs">
+                            <span className="w-24 text-slate-400 font-semibold">
+                              {s.label}
+                            </span>
+                            <div className="flex-1 h-2 rounded-full bg-white/[0.06] overflow-hidden">
+                              <div
+                                className={`h-full ${s.color}`}
+                                style={{ width: `${(s.value / max) * 100}%` }}
+                              />
+                            </div>
+                            <b className="w-10 text-right text-slate-200">
+                              {s.value}
+                            </b>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                <div className={`${cardCls} md:col-span-4`}>
+                  <h3 className="text-sm font-extrabold mb-3 text-white">
+                    Quality
+                  </h3>
+                  <div className="space-y-3 text-xs">
+                    <div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Conversion rate</span>
+                        <b className="text-slate-200">
+                          {analytics.conversionRate === null
+                            ? "—"
+                            : `${analytics.conversionRate}%`}
+                        </b>
+                      </div>
+                      <p className="text-[10px] text-slate-500 mt-0.5">
+                        Paid orders ÷ leads
+                      </p>
+                    </div>
+                    <div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Failed / refunded</span>
+                        <b className="text-slate-200">{analytics.failedRate}%</b>
+                      </div>
+                      <p className="text-[10px] text-slate-500 mt-0.5">
+                        Of all {orders.length} orders
+                      </p>
+                    </div>
+                    <div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Product likes</span>
+                        <b className="text-slate-200">
+                          {analytics.totalProductLikes}
+                        </b>
+                      </div>
+                      <p className="text-[10px] text-slate-500 mt-0.5">
+                        Separate from leads
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Desktop-only detail panels (hidden on mobile; tabs live in drawer) */}
+              <div className="hidden md:grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4">
+                <div className={`${cardCls} xl:col-span-5`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-extrabold text-white">
+                      Top Selling Products
+                    </h3>
                     <button
                       type="button"
-                      onClick={() => setActiveTab("orders")}
-                      className="text-[11px] font-bold text-slate-400 hover:text-white underline"
+                      onClick={() => setActiveTab("products")}
+                      className="text-[11px] font-bold text-[#ff7a00] hover:text-[#ff8a1f] inline-flex items-center gap-1"
                     >
-                      View All
+                      View All <i className="fa-solid fa-arrow-right text-[0.6rem]" />
                     </button>
                   </div>
-
-                  {orders.length === 0 ? (
+                  {analytics.displayTopProducts.length === 0 ? (
                     <div className="text-center py-6">
                       <p className="text-xs text-slate-500 mb-3">
-                        No orders yet.
+                        Add products or orders to see top sellers.
                       </p>
                       <button
                         type="button"
+                        onClick={() => setProductModal(true)}
+                        className="px-3 py-1.5 rounded-full bg-[#ff7a00] text-white text-[11px] font-bold"
+                      >
+                        Add Product
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {analytics.displayTopProducts.map((p, idx) => (
+                        <div key={p.id || idx} className="flex items-center gap-3">
+                          {p.image && !brokenImages[p.id] ? (
+                            <img
+                              src={p.image}
+                              alt={p.title}
+                              onError={() =>
+                                setBrokenImages((b) => ({ ...b, [p.id]: true }))
+                              }
+                              className="w-11 h-11 rounded-xl object-cover flex-shrink-0 bg-white/[0.05]"
+                            />
+                          ) : (
+                            <div className="w-11 h-11 rounded-xl bg-[#ff7a00]/15 text-[#ff7a00] grid place-items-center flex-shrink-0">
+                              <i className="fa-solid fa-box text-sm" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <b className="block text-xs text-white truncate">
+                              {p.title}
+                            </b>
+                            <span className="text-[10px] text-slate-400">
+                              {p.category} • {p.sold} sold
+                            </span>
+                          </div>
+                          <div className="text-right flex-shrink-0">
+                            <b className="block text-xs text-white">
+                              {money(p.price)}
+                            </b>
+                            <span className="text-[10px] font-bold text-emerald-300">
+                              You earn {money(p.perSale)}/sale
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className={`${cardCls} xl:col-span-4`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-extrabold text-white">
+                      Recent Orders
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("orders")}
+                      className="text-[11px] font-bold text-[#ff7a00] hover:text-[#ff8a1f] inline-flex items-center gap-1"
+                    >
+                      View All <i className="fa-solid fa-arrow-right text-[0.6rem]" />
+                    </button>
+                  </div>
+                  {orders.length === 0 ? (
+                    <div className="text-center py-6">
+                      <p className="text-xs text-slate-500 mb-3">No orders yet.</p>
+                      <button
+                        type="button"
                         onClick={() => setOrderModal(true)}
-                        className="px-3 py-1.5 rounded-full bg-[#16a34a] text-white text-[11px] font-bold"
+                        className="px-3 py-1.5 rounded-full bg-emerald-500 text-white text-[11px] font-bold"
                       >
                         Record Order
                       </button>
@@ -2070,7 +2353,7 @@ export default function Dashboard({
                               {initialsOf(o.buyer_email || "Customer")}
                             </div>
                             <div className="min-w-0 flex-1">
-                              <b className="block text-xs truncate">
+                              <b className="block text-xs text-white truncate">
                                 {(o.buyer_email || "Customer").split("@")[0]}
                               </b>
                               <span className="text-[10px] text-slate-400 block truncate">
@@ -2079,13 +2362,12 @@ export default function Dashboard({
                               </span>
                             </div>
                             <div className="text-right flex-shrink-0">
-                              <b className="block text-xs">
+                              <b className="block text-xs text-white">
                                 {money(o.amount)}
                               </b>
                               <span
                                 className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-extrabold ${
-                                  STATUS_TONES[status] ||
-                                  "bg-slate-500/20 text-slate-300"
+                                  STATUS_TONES[status] || "bg-white/10 text-slate-300"
                                 }`}
                               >
                                 {status === "paid" ? "Completed" : status}
@@ -2098,13 +2380,11 @@ export default function Dashboard({
                   )}
                 </div>
 
-                <div
-                  className={`${cardCls} xl:col-span-2 flex flex-col justify-between`}
-                >
+                <div className={`${cardCls} xl:col-span-3 flex flex-col justify-between`}>
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-extrabold flex items-center gap-1.5">
-                      <i className="fa-solid fa-heart text-rose-400" /> Likes &
-                      Leads
+                    <span className="text-xs font-extrabold flex items-center gap-1.5 text-white">
+                      <i className="fa-solid fa-heart text-rose-400" /> Likes
+                      &amp; Leads
                     </span>
                     <button
                       type="button"
@@ -2114,12 +2394,11 @@ export default function Dashboard({
                       Log Like
                     </button>
                   </div>
-
-                  <div className="text-center my-2">
-                    <div className="w-12 h-12 mx-auto rounded-full bg-white/[0.04] grid place-items-center mb-1">
+                  <div className="text-center my-3">
+                    <div className="w-12 h-12 mx-auto rounded-full bg-white/[0.05] grid place-items-center mb-1">
                       <i className="fa-solid fa-heart text-rose-400 text-xl" />
                     </div>
-                    <b className="text-2xl font-extrabold block">
+                    <b className="text-2xl font-extrabold block text-white">
                       {analytics.totalLikes}
                     </b>
                     <span className="text-[10px] text-slate-400">
@@ -2129,192 +2408,16 @@ export default function Dashboard({
                       <Delta value={analytics.change.leads} />
                     </div>
                   </div>
-
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className="flex -space-x-2">
-                        {[1, 2, 3].map((n) => (
-                          <span
-                            key={n}
-                            className={`w-5 h-5 rounded-full ${
-                              AVATAR_COLORS[n]
-                            } border-2 border-[#0b1528] text-[8px] font-extrabold grid place-items-center`}
-                          >
-                            {String.fromCharCode(64 + n)}
-                          </span>
-                        ))}
-                      </div>
-                      <span className="text-[10px] font-bold text-slate-300">
-                        {analytics.leadStats.new + analytics.leadStats.warm}{" "}
-                        active
-                      </span>
-                    </div>
-                    <AreaChart
-                      ariaLabel="Leads trend"
-                      height={56}
-                      format={(v) => `${v} leads`}
-                      data={analytics.series.map((d) => ({
-                        label: d.label,
-                        value: d.leads,
-                      }))}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className={cardCls}>
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-extrabold">Recent Visitors</h3>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("likes")}
-                      className="text-[11px] font-bold text-slate-400 hover:text-white underline"
-                    >
-                      View All
-                    </button>
-                  </div>
-                  {communityMessages.length === 0 ? (
-                    <p className="text-xs text-slate-500 py-4">
-                      No visitors yet.
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      {communityMessages.map((m, i) => (
-                        <div key={i} className="flex items-start gap-3">
-                          <div
-                            className={`w-9 h-9 rounded-full ${m.color} text-white font-extrabold text-xs grid place-items-center flex-shrink-0`}
-                          >
-                            {initialsOf(m.name)}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-bold truncate">
-                                {m.name}{" "}
-                                <span className="text-[10px] text-slate-400 font-semibold">
-                                  • {m.role}
-                                </span>
-                              </span>
-                              <span className="text-[10px] text-slate-500 flex-shrink-0">
-                                {m.time}
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-slate-300 truncate mt-0.5">
-                              {m.text}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => fireToast(`Replying to ${m.name}`)}
-                            aria-label={`Reply to ${m.name}`}
-                            className="w-7 h-7 rounded-lg bg-white/[0.04] text-slate-400 hover:text-white grid place-items-center flex-shrink-0"
-                          >
-                            <i className="fa-regular fa-comment text-xs" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className={cardCls}>
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-extrabold">Live Activity</h3>
-                    <span className="text-[11px] font-extrabold text-[#4ade80] inline-flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#16a34a]" />{" "}
-                      Live
-                    </span>
-                  </div>
-                  {liveActivity.length === 0 ? (
-                    <p className="text-xs text-slate-500 py-4">
-                      Activity appears as orders and leads come in.
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      {liveActivity.map((a) => (
-                        <div key={a.id} className="flex items-center gap-3">
-                          <div
-                            className={`w-8 h-8 rounded-full ${a.color} text-white grid place-items-center text-xs flex-shrink-0`}
-                          >
-                            <i className={`fa-solid ${a.icon}`} />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <b className="block text-xs truncate">
-                              {a.title} • {a.subject}
-                            </b>
-                            <span className="text-[10px] text-slate-400 truncate block">
-                              {a.right}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className={cardCls}>
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-extrabold">
-                      My Products & Courses
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => setLikeModal(true)}
-                      className="px-2.5 py-1 rounded-full bg-[#132238] text-[10px] font-bold text-slate-300 hover:text-white inline-flex items-center gap-1.5"
-                    >
-                      <i className="fa-solid fa-heart text-rose-400" /> Log Like
-                    </button>
-                  </div>
-                  {products.length === 0 ? (
-                    <p className="text-xs text-slate-500 py-4">
-                      No products yet. Add your first course or product below.
-                    </p>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {products.slice(0, 2).map((p) => (
-                        <div
-                          key={p.id}
-                          className="flex items-center gap-3 p-2.5 rounded-xl bg-[#07101c] border border-white/[0.05]"
-                        >
-                          {p.image_url && !brokenImages[p.id] ? (
-                            <img
-                              src={p.image_url}
-                              alt={p.title}
-                              onError={() =>
-                                setBrokenImages((b) => ({
-                                  ...b,
-                                  [p.id]: true,
-                                }))
-                              }
-                              className="w-11 h-11 rounded-lg object-cover flex-shrink-0"
-                            />
-                          ) : (
-                            <div className="w-11 h-11 rounded-lg bg-[#132238] text-[#ff7a00] grid place-items-center flex-shrink-0">
-                              <i className="fa-solid fa-box text-sm" />
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <b className="block text-xs truncate">{p.title}</b>
-                            <span className="text-[10px] text-slate-400">
-                              {p.stock ? `${p.stock} active` : "Unlimited"} •{" "}
-                              {money(p.price)}
-                            </span>
-                          </div>
-                          <span className="px-2 py-0.5 rounded-full bg-[#16a34a]/20 text-[#4ade80] text-[9px] font-extrabold flex-shrink-0">
-                            Live
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setProductModal(true)}
-                    className="w-full mt-3 py-2.5 rounded-xl border border-[#ff7a00]/50 text-[#ff7a00] hover:bg-[#ff7a00]/10 text-xs font-extrabold transition inline-flex items-center justify-center gap-2"
-                  >
-                    <i className="fa-solid fa-plus text-[0.7rem]" /> Add New
-                    Product / Course
-                  </button>
+                  <AreaChart
+                    ariaLabel="Leads trend"
+                    height={56}
+                    format={(v) => `${v} leads`}
+                    data={analytics.series.map((d) => ({
+                      label: d.label,
+                      value: d.leads,
+                    }))}
+                    keys={[["value", "#10b981"]]}
+                  />
                 </div>
               </div>
             </>
@@ -2325,7 +2428,7 @@ export default function Dashboard({
             <div className={cardCls}>
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="text-lg font-extrabold">All Users</h2>
+                  <h2 className="text-lg font-extrabold text-white">All Users</h2>
                   <p className="text-xs text-slate-400">
                     Buyers and visitors ({allUsers.length})
                   </p>
@@ -2333,13 +2436,13 @@ export default function Dashboard({
                 <button
                   type="button"
                   onClick={() => setOrderModal(true)}
-                  className="px-3.5 py-2 rounded-full bg-[#ff7a00] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                  className="hidden sm:inline-flex px-3.5 py-2 rounded-full bg-[#ff7a00] text-white text-xs font-bold items-center gap-1.5"
                 >
                   <i className="fa-solid fa-plus text-[0.7rem]" /> Record Order
                 </button>
               </div>
               {allUsers.length === 0 ? (
-                <p className="text-xs text-slate-400 py-8 text-center">
+                <p className="text-xs text-slate-500 py-8 text-center">
                   No users yet. Record an order or log a like to populate users.
                 </p>
               ) : (
@@ -2347,7 +2450,7 @@ export default function Dashboard({
                   {allUsers.map((u, i) => (
                     <div
                       key={u.email}
-                      className="p-4 rounded-2xl bg-[#07101c] border border-white/[0.06]"
+                      className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.06]"
                     >
                       <div className="flex items-center gap-3 mb-3">
                         <div
@@ -2358,7 +2461,7 @@ export default function Dashboard({
                           {initialsOf(u.name || u.email)}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <b className="block text-sm truncate capitalize">
+                          <b className="block text-sm truncate capitalize text-white">
                             {u.name}
                           </b>
                           <span className="text-[11px] text-slate-400 truncate block">
@@ -2366,26 +2469,19 @@ export default function Dashboard({
                           </span>
                         </div>
                         {u.isVip && (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-extrabold inline-flex items-center gap-1">
-                            <i className="fa-solid fa-crown text-[0.6rem]" />{" "}
-                            VIP
+                          <span className="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 text-[10px] font-extrabold inline-flex items-center gap-1">
+                            <i className="fa-solid fa-crown text-[0.6rem]" /> VIP
                           </span>
                         )}
                       </div>
                       <div className="grid grid-cols-3 gap-2 text-center pt-2 border-t border-white/[0.06] text-xs">
                         <div>
-                          <b className="block text-[#4ade80]">{u.orders}</b>
-                          <span className="text-[10px] text-slate-500">
-                            Orders
-                          </span>
+                          <b className="block text-emerald-300">{u.orders}</b>
+                          <span className="text-[10px] text-slate-500">Orders</span>
                         </div>
                         <div>
-                          <b className="block text-[#ff7a00]">
-                            {money(u.spent)}
-                          </b>
-                          <span className="text-[10px] text-slate-500">
-                            Spent
-                          </span>
+                          <b className="block text-[#ff7a00]">{money(u.spent)}</b>
+                          <span className="text-[10px] text-slate-500">Spent</span>
                         </div>
                         <div>
                           <b className="block text-amber-300">{u.pending}</b>
@@ -2404,14 +2500,14 @@ export default function Dashboard({
           {/* ================= PENDING ================= */}
           {!pending && activeTab === "pending" && (
             <div className={cardCls}>
-              <h2 className="text-lg font-extrabold mb-1">
+              <h2 className="text-lg font-extrabold mb-1 text-white">
                 Pending Transactions
               </h2>
               <p className="text-xs text-slate-400 mb-4">
                 Orders awaiting confirmation ({analytics.pendingOrders.length})
               </p>
               {analytics.pendingOrders.length === 0 ? (
-                <p className="text-xs text-slate-400 py-8 text-center">
+                <p className="text-xs text-slate-500 py-8 text-center">
                   No pending transactions.
                 </p>
               ) : (
@@ -2419,10 +2515,10 @@ export default function Dashboard({
                   {analytics.pendingOrders.map((o) => (
                     <div
                       key={o.id}
-                      className="p-3.5 rounded-2xl bg-[#07101c] border border-white/[0.06] flex flex-wrap items-center justify-between gap-3"
+                      className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex flex-wrap items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <b className="block text-sm truncate">
+                        <b className="block text-sm truncate text-white">
                           {o.buyer_email || "Customer"}
                         </b>
                         <span className="text-xs text-slate-400">
@@ -2430,18 +2526,18 @@ export default function Dashboard({
                         </span>
                       </div>
                       <div className="flex items-center gap-2.5">
-                        <b className="text-sm">{money(o.amount)}</b>
+                        <b className="text-sm text-white">{money(o.amount)}</b>
                         <button
                           type="button"
                           onClick={() => updateOrderStatus(o.id, "paid")}
-                          className="px-3 py-1.5 rounded-full bg-[#16a34a] text-white text-[11px] font-bold"
+                          className="px-3 py-1.5 rounded-full bg-emerald-500 text-white text-[11px] font-bold"
                         >
                           Mark Paid
                         </button>
                         <button
                           type="button"
                           onClick={() => updateOrderStatus(o.id, "failed")}
-                          className="px-3 py-1.5 rounded-full bg-rose-500/20 text-rose-300 text-[11px] font-bold"
+                          className="px-3 py-1.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[11px] font-bold"
                         >
                           Failed
                         </button>
@@ -2456,12 +2552,14 @@ export default function Dashboard({
           {/* ================= VIP ================= */}
           {!pending && activeTab === "vip" && (
             <div className={cardCls}>
-              <h2 className="text-lg font-extrabold mb-1">VIP Customers</h2>
+              <h2 className="text-lg font-extrabold mb-1 text-white">
+                VIP Customers
+              </h2>
               <p className="text-xs text-slate-400 mb-4">
                 Customers with ₦15,000+ spent or 2+ orders ({vipUsers.length})
               </p>
               {vipUsers.length === 0 ? (
-                <p className="text-xs text-slate-400 py-8 text-center">
+                <p className="text-xs text-slate-500 py-8 text-center">
                   No VIP customers yet.
                 </p>
               ) : (
@@ -2469,14 +2567,14 @@ export default function Dashboard({
                   {vipUsers.map((u) => (
                     <div
                       key={u.email}
-                      className="p-4 rounded-2xl bg-[#07101c] border border-amber-400/20 flex items-center justify-between gap-3"
+                      className="p-4 rounded-2xl bg-amber-400/[0.06] border border-amber-400/25 flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-10 h-10 rounded-full bg-amber-400/15 text-amber-300 grid place-items-center">
                           <i className="fa-solid fa-crown" />
                         </div>
                         <div className="min-w-0">
-                          <b className="block text-sm capitalize truncate">
+                          <b className="block text-sm capitalize truncate text-white">
                             {u.name}
                           </b>
                           <span className="text-xs text-slate-400 truncate block">
@@ -2504,7 +2602,9 @@ export default function Dashboard({
             <div className={cardCls}>
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="text-lg font-extrabold">Likes & Leads</h2>
+                  <h2 className="text-lg font-extrabold text-white">
+                    Likes &amp; Leads
+                  </h2>
                   <p className="text-xs text-slate-400">
                     {analytics.totalLikes} total leads
                   </p>
@@ -2512,13 +2612,13 @@ export default function Dashboard({
                 <button
                   type="button"
                   onClick={() => setLikeModal(true)}
-                  className="px-3.5 py-2 rounded-full bg-rose-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                  className="hidden sm:inline-flex px-3.5 py-2 rounded-full bg-rose-500 text-white text-xs font-bold items-center gap-1.5"
                 >
                   <i className="fa-solid fa-heart text-[0.7rem]" /> Log Like
                 </button>
               </div>
               {leads.length === 0 ? (
-                <p className="text-xs text-slate-400 py-8 text-center">
+                <p className="text-xs text-slate-500 py-8 text-center">
                   No likes or leads yet.
                 </p>
               ) : (
@@ -2526,12 +2626,12 @@ export default function Dashboard({
                   {leads.map((l) => (
                     <div
                       key={l.id}
-                      className="p-3 rounded-xl bg-[#07101c] border border-white/[0.06] flex items-center justify-between gap-2 text-xs"
+                      className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-between gap-2 text-xs"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <i className="fa-solid fa-heart text-rose-400" />
                         <div className="min-w-0">
-                          <b className="block truncate">
+                          <b className="block truncate text-white">
                             {l.visitor_email || "Anonymous visitor"}
                           </b>
                           <span className="text-[10px] text-slate-500">
@@ -2539,7 +2639,7 @@ export default function Dashboard({
                           </span>
                         </div>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full bg-white/[0.05] text-[10px] font-bold uppercase text-slate-300">
+                      <span className="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-[10px] font-bold uppercase text-slate-300">
                         {l.status || "new"}
                       </span>
                     </div>
@@ -2553,27 +2653,27 @@ export default function Dashboard({
           {!pending && activeTab === "products" && (
             <div className={cardCls}>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-extrabold">
+                <h2 className="text-lg font-extrabold text-white">
                   My Products ({products.length})
                 </h2>
                 <button
                   type="button"
                   onClick={() => setProductModal(true)}
-                  className="px-3.5 py-2 rounded-full bg-[#ff7a00] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                  className="hidden sm:inline-flex px-3.5 py-2 rounded-full bg-[#ff7a00] text-white text-xs font-bold items-center gap-1.5"
                 >
                   <i className="fa-solid fa-plus text-[0.7rem]" /> Add Product
                 </button>
               </div>
               {products.length === 0 ? (
-                <p className="text-xs text-slate-400 py-8 text-center">
-                  No products yet. Click Add Product to publish one.
+                <p className="text-xs text-slate-500 py-8 text-center">
+                  No products yet. Open the menu → Add Product to publish one.
                 </p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {products.map((p) => (
                     <div
                       key={p.id}
-                      className="rounded-2xl overflow-hidden bg-[#07101c] border border-white/[0.06] flex flex-col"
+                      className="rounded-2xl overflow-hidden bg-white/[0.03] border border-white/[0.06] flex flex-col"
                     >
                       {p.image_url && !brokenImages[p.id] ? (
                         <img
@@ -2585,7 +2685,7 @@ export default function Dashboard({
                           className="w-full h-36 object-cover"
                         />
                       ) : (
-                        <div className="w-full h-36 bg-[#132238] text-[#ff7a00] grid place-items-center">
+                        <div className="w-full h-36 bg-[#ff7a00]/10 text-[#ff7a00] grid place-items-center">
                           <i className="fa-solid fa-image text-2xl" />
                         </div>
                       )}
@@ -2593,14 +2693,14 @@ export default function Dashboard({
                         <span className="text-[10px] font-extrabold uppercase text-[#ff7a00]">
                           {p.category}
                         </span>
-                        <b className="text-sm font-extrabold mt-0.5">
+                        <b className="text-sm font-extrabold mt-0.5 text-white">
                           {p.title}
                         </b>
                         <p className="text-xs text-slate-400 mt-1 flex-1 line-clamp-2">
                           {p.description || "No description"}
                         </p>
                         <div className="flex items-center justify-between mt-3 pt-2 border-t border-white/[0.06]">
-                          <b className="text-sm text-[#4ade80]">
+                          <b className="text-sm text-emerald-300">
                             {money(p.price)}
                           </b>
                           {confirmDelete === p.id ? (
@@ -2608,7 +2708,7 @@ export default function Dashboard({
                               <button
                                 type="button"
                                 onClick={() => setConfirmDelete(null)}
-                                className="px-2 py-1 rounded-lg bg-white/[0.05] text-[10px] font-bold"
+                                className="px-2 py-1 rounded-lg bg-white/[0.06] text-[10px] font-bold text-slate-300"
                               >
                                 Cancel
                               </button>
@@ -2625,7 +2725,7 @@ export default function Dashboard({
                               type="button"
                               onClick={() => setConfirmDelete(p.id)}
                               aria-label={`Delete ${p.title}`}
-                              className="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-300 grid place-items-center"
+                              className="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-300 grid place-items-center"
                             >
                               <i className="fa-solid fa-trash text-xs" />
                             </button>
@@ -2643,13 +2743,13 @@ export default function Dashboard({
           {!pending && activeTab === "orders" && (
             <div className={cardCls}>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-extrabold">
+                <h2 className="text-lg font-extrabold text-white">
                   All Orders ({orders.length})
                 </h2>
                 <button
                   type="button"
                   onClick={() => setOrderModal(true)}
-                  className="px-3.5 py-2 rounded-full bg-[#16a34a] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                  className="hidden sm:inline-flex px-3.5 py-2 rounded-full bg-emerald-500 text-white text-xs font-bold items-center gap-1.5"
                 >
                   <i className="fa-solid fa-plus text-[0.7rem]" /> Record Order
                 </button>
@@ -2662,33 +2762,33 @@ export default function Dashboard({
                   }
                   placeholder="Search buyer, product or status"
                   aria-label="Search orders"
-                  className="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[#060d19] border border-white/10 text-sm"
+                  className="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[#070b12] border border-white/10 text-sm text-slate-200 outline-none focus:border-[#ff7a00]/50"
                 />
                 <button
                   type="button"
                   onClick={exportCsv}
-                  className="px-3.5 rounded-xl border border-white/10 text-xs font-bold"
+                  className="px-3.5 rounded-xl border border-white/10 bg-white/[0.03] text-xs font-bold text-slate-300 hover:text-white"
                 >
-                  Export CSV
+                  Export
                 </button>
               </div>
               {orders.length === 0 ? (
-                <p className="text-xs text-slate-400 py-8 text-center">
+                <p className="text-xs text-slate-500 py-8 text-center">
                   No orders yet.
                 </p>
               ) : shownOrders.length === 0 ? (
-                <p className="text-xs text-slate-400 py-8 text-center">
-                  No orders match "{debouncedSearch}".
+                <p className="text-xs text-slate-500 py-8 text-center">
+                  No orders match &quot;{debouncedSearch}&quot;.
                 </p>
               ) : (
                 <div className="space-y-2">
                   {shownOrders.map((o) => (
                     <div
                       key={o.id}
-                      className="p-3 rounded-xl bg-[#07101c] border border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs"
+                      className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0">
-                        <b className="block truncate">
+                        <b className="block truncate text-white">
                           {o.buyer_email || "Customer"}
                         </b>
                         <span className="text-[10px] text-slate-400">
@@ -2696,11 +2796,11 @@ export default function Dashboard({
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <b>{money(o.amount)}</b>
+                        <b className="text-white">{money(o.amount)}</b>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                             STATUS_TONES[o.status || "paid"] ||
-                            "bg-slate-500/20 text-slate-300"
+                            "bg-white/10 text-slate-300"
                           }`}
                         >
                           {o.status || "paid"}
@@ -2722,81 +2822,46 @@ export default function Dashboard({
         </main>
       </div>
 
-      {/* ================= MOBILE BOTTOM NAV ================= */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#08111f]/95 backdrop-blur-md border-t border-white/[0.08] px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center justify-around text-slate-400">
-        <button
-          type="button"
-          onClick={() => setActiveTab("summary")}
-          className={`flex flex-col items-center gap-0.5 text-[0.62rem] font-bold ${
-            activeTab === "summary" ? "text-[#ff7a00]" : ""
-          }`}
-        >
-          <i className="fa-solid fa-chart-pie text-base" /> Summary
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("orders")}
-          className={`flex flex-col items-center gap-0.5 text-[0.62rem] font-bold ${
-            activeTab === "orders" ? "text-[#ff7a00]" : ""
-          }`}
-        >
-          <i className="fa-solid fa-file-invoice text-base" /> Orders
-        </button>
-        <button
-          type="button"
-          onClick={() => setOrderModal(true)}
-          aria-label="Record order"
-          className="w-11 h-11 rounded-full bg-[#16a34a] text-white grid place-items-center -mt-5 shadow-lg shadow-green-500/40 border-4 border-[#060d19]"
-        >
-          <i className="fa-solid fa-cart-plus text-base" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("pending")}
-          className={`flex flex-col items-center gap-0.5 text-[0.62rem] font-bold relative ${
-            activeTab === "pending" ? "text-[#ff7a00]" : ""
-          }`}
-        >
-          <i className="fa-solid fa-clock text-base" /> Pending
-          {analytics.pendingOrders.length > 0 && (
-            <span className="absolute -top-1 right-0 w-4 h-4 rounded-full bg-rose-500 text-white text-[0.55rem] grid place-items-center font-bold">
-              {analytics.pendingOrders.length}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(true)}
-          className="flex flex-col items-center gap-0.5 text-[0.62rem] font-bold"
-        >
-          <i className="fa-solid fa-table-columns text-base" /> Menu
-        </button>
-      </nav>
-
-      {/* ================= MOBILE DRAWER ================= */}
+      {/* ================= MOBILE DRAWER (only nav on mobile) ================= */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-black/70 z-[80] md:hidden flex"
+          className="fixed inset-0 bg-black/75 z-[80] md:hidden flex"
           onClick={(e) =>
             e.target === e.currentTarget && setMobileMenuOpen(false)
           }
         >
-          <div className="w-72 bg-[#08111f] text-white h-full p-5 flex flex-col justify-between overflow-y-auto border-r border-white/10">
-            <div>
-              <div className="flex items-center justify-between mb-5">
-                <span className="font-extrabold text-sm flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#ff7a00] to-[#16a34a] grid place-items-center text-xs">
-                    <i className="fa-solid fa-bolt" />
-                  </span>
-                  SmartPick
+          <div className="w-[82%] max-w-[320px] bg-[#0b1018] text-white h-full p-5 flex flex-col overflow-hidden border-r border-white/10">
+            <div className="flex items-center justify-between mb-4 flex-shrink-0">
+              <span className="font-extrabold text-xl">
+                Smart<span className="text-[#ff7a00]">Pick</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close menu"
+                className="w-10 h-10 rounded-full bg-white/[0.06] text-slate-300 grid place-items-center text-base"
+              >
+                <i className="fa-solid fa-xmark" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3 pb-4 mb-3 border-b border-white/10 flex-shrink-0">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#ff7a00] to-[#10b981] text-white font-extrabold text-sm grid place-items-center">
+                {initialsOf(displayName)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <b className="block text-sm font-extrabold truncate text-white capitalize">
+                  {displayName}
+                </b>
+                <span className="block text-[11px] text-slate-400 truncate">
+                  {store?.slug ? `@${store.slug}` : "My Account"}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-xs text-[#ff7a00] font-bold"
-                >
-                  Close
-                </button>
+              </div>
+            </div>
+
+            <div className="sp-scroll flex-1 overflow-y-auto -mx-1 px-1">
+              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-2">
+                Menu
               </div>
               <div className="space-y-1.5">
                 {SIDEBAR_ITEMS.map((item) => (
@@ -2807,38 +2872,61 @@ export default function Dashboard({
                       setActiveTab(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold ${
+                    className={`w-full flex items-center gap-3.5 px-3.5 py-3.5 rounded-xl text-sm font-semibold ${
                       activeTab === item.id
-                        ? "bg-[#ff7a00] text-white"
-                        : "text-slate-300 hover:bg-white/[0.05]"
+                        ? "bg-[#ff7a00]/15 text-white border border-[#ff7a00]/40"
+                        : "text-slate-300 hover:bg-white/[0.05] hover:text-white border border-transparent"
                     }`}
                   >
-                    <i className={`fa-solid ${item.icon} w-4 text-center`} />
-                    {item.label}
+                    <i
+                      className={`fa-solid ${item.icon} text-lg w-6 text-center ${
+                        activeTab === item.id ? "text-[#ff7a00]" : "text-slate-400"
+                      }`}
+                    />
+                    <span className="truncate">{item.label}</span>
+                    {item.id === "pending" &&
+                      analytics.pendingOrders.length > 0 && (
+                        <span className="ml-auto px-2 py-0.5 rounded-full bg-rose-500 text-white text-[0.65rem] font-bold">
+                          {analytics.pendingOrders.length}
+                        </span>
+                      )}
+                  </button>
+                ))}
+
+                <div className="my-3 border-t border-white/10" />
+
+                {[
+                  { label: "Add Product", icon: "fa-plus", onClick: () => setProductModal(true) },
+                  { label: "Record Order", icon: "fa-cart-plus", onClick: () => setOrderModal(true) },
+                  { label: "Log Like / Lead", icon: "fa-heart", onClick: () => setLikeModal(true) },
+                  { label: "Share Store", icon: "fa-share-nodes", onClick: shareStore },
+                ].map((b) => (
+                  <button
+                    key={b.label}
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      b.onClick();
+                    }}
+                    className="w-full flex items-center gap-3.5 px-3.5 py-3.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/[0.05] hover:text-white"
+                  >
+                    <i className={`fa-solid ${b.icon} text-lg w-6 text-center text-slate-400`} />
+                    <span>{b.label}</span>
                   </button>
                 ))}
               </div>
             </div>
-            <div className="space-y-2 pt-4 border-t border-white/10">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setProductModal(true);
-                }}
-                className="w-full py-2.5 rounded-full bg-[#16a34a] text-white text-xs font-extrabold inline-flex items-center justify-center gap-2"
-              >
-                <i className="fa-solid fa-plus" /> Add Product
-              </button>
+
+            <div className="pt-4 mt-2 border-t border-white/10 flex-shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onLogout();
                 }}
-                className="w-full py-2.5 rounded-full bg-rose-500/20 text-rose-300 text-xs font-extrabold inline-flex items-center justify-center gap-2"
+                className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 text-sm font-extrabold"
               >
-                <i className="fa-solid fa-right-from-bracket" /> Logout
+                <i className="fa-solid fa-power-off text-base" /> Log Out
               </button>
             </div>
           </div>
@@ -2855,7 +2943,7 @@ export default function Dashboard({
         title="Add New Product / Course"
         subtitle={
           <>
-            You keep <strong className="text-[#4ade80]">80%</strong> of every
+            You keep <strong className="text-emerald-300">80%</strong> of every
             sale.
           </>
         }
@@ -2873,7 +2961,7 @@ export default function Dashboard({
               }
               placeholder="Digital Marketing Mastery"
               required
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+              className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
             />
           </div>
           <div>
@@ -2887,7 +2975,7 @@ export default function Dashboard({
               }
               rows={2}
               placeholder="What buyers get..."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+              className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -2904,7 +2992,7 @@ export default function Dashboard({
                 }
                 placeholder="28500"
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+                className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
               />
             </div>
             <div>
@@ -2916,7 +3004,7 @@ export default function Dashboard({
                 onChange={(e: ChangeEvent<HTMLSelectElement>) =>
                   setNewCategory(e.target.value)
                 }
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+                className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
               >
                 {CATEGORY_OPTIONS.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -2938,7 +3026,7 @@ export default function Dashboard({
                 setNewStock(e.target.value)
               }
               placeholder="Leave empty for unlimited"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+              className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
             />
           </div>
           <div>
@@ -2960,10 +3048,10 @@ export default function Dashboard({
                 setImageUrlInput(e.target.value)
               }
               placeholder="https://..."
-              className="mt-2 w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+              className="mt-2 w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
             />
             {(imageUrlInput || imageFile) && (
-              <div className="mt-2 w-full h-28 rounded-xl overflow-hidden bg-[#132238] grid place-items-center">
+              <div className="mt-2 w-full h-28 rounded-xl overflow-hidden bg-white/[0.04] grid place-items-center">
                 {imageUrlInput ? (
                   <img
                     src={imageUrlInput}
@@ -2984,7 +3072,7 @@ export default function Dashboard({
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-3 rounded-full bg-[#ff7a00] text-white font-extrabold text-sm disabled:opacity-60"
+            className="w-full py-3.5 rounded-full bg-[#ff7a00] text-white font-extrabold text-sm disabled:opacity-60"
           >
             {saving ? "Publishing..." : "Publish Product"}
           </button>
@@ -3011,7 +3099,7 @@ export default function Dashboard({
               }
               placeholder="adaeze@example.com"
               required
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+              className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
             />
           </div>
           {products.length > 0 && (
@@ -3029,7 +3117,7 @@ export default function Dashboard({
                     setOrdAmount(String(p.price));
                   }
                 }}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+                className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
               >
                 <option value="">— Custom / no product —</option>
                 {products.map((p) => (
@@ -3051,7 +3139,7 @@ export default function Dashboard({
                 setOrdProduct(e.target.value)
               }
               placeholder="Order description"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+              className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -3068,7 +3156,7 @@ export default function Dashboard({
                 }
                 placeholder="7500"
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+                className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
               />
             </div>
             <div>
@@ -3080,7 +3168,7 @@ export default function Dashboard({
                 onChange={(e: ChangeEvent<HTMLSelectElement>) =>
                   setOrdStatus(e.target.value as OrderStatus)
                 }
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+                className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
               >
                 <option value="paid">Paid</option>
                 <option value="pending">Pending</option>
@@ -3091,7 +3179,7 @@ export default function Dashboard({
           </div>
           <button
             type="submit"
-            className="w-full py-3 rounded-full bg-[#16a34a] text-white font-extrabold text-sm"
+            className="w-full py-3.5 rounded-full bg-emerald-500 text-white font-extrabold text-sm"
           >
             Save Order
           </button>
@@ -3118,7 +3206,7 @@ export default function Dashboard({
               }
               placeholder="visitor@example.com"
               required
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+              className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
             />
           </div>
           <div>
@@ -3130,7 +3218,7 @@ export default function Dashboard({
               onChange={(e: ChangeEvent<HTMLSelectElement>) =>
                 setLikeStatus(e.target.value as LeadStatus)
               }
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+              className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
             >
               <option value="new">New</option>
               <option value="warm">Warm</option>
@@ -3139,7 +3227,7 @@ export default function Dashboard({
           </div>
           <button
             type="submit"
-            className="w-full py-3 rounded-full bg-rose-500 text-white font-extrabold text-sm"
+            className="w-full py-3.5 rounded-full bg-rose-500 text-white font-extrabold text-sm"
           >
             Save Lead
           </button>
@@ -3154,7 +3242,7 @@ export default function Dashboard({
         subtitle={
           <>
             Available:{" "}
-            <strong className="text-[#4ade80]">
+            <strong className="text-emerald-300">
               {money(analytics.availableBalance)}
             </strong>
           </>
@@ -3176,7 +3264,7 @@ export default function Dashboard({
               }
               placeholder="5000"
               required
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#060d19] border border-white/10 text-sm text-white"
+              className="w-full px-3.5 py-3 rounded-xl bg-[#070b12] border border-white/10 text-sm text-white"
             />
             <p className="text-[10px] text-slate-500 mt-1">
               Min ₦100. Payouts are processed to your bank once approved.
@@ -3185,7 +3273,7 @@ export default function Dashboard({
           <button
             type="submit"
             disabled={payingOut}
-            className="w-full py-3 rounded-full bg-[#ff7a00] text-white font-extrabold text-sm disabled:opacity-60"
+            className="w-full py-3.5 rounded-full bg-[#ff7a00] text-white font-extrabold text-sm disabled:opacity-60"
           >
             {payingOut ? "Requesting..." : "Request Payout"}
           </button>
@@ -3197,9 +3285,9 @@ export default function Dashboard({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[200] bg-[#0b1c30] border border-white/15 text-white px-5 py-3 rounded-md text-sm font-semibold shadow-2xl"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[200] bg-[#0f141d] border border-white/15 text-white px-5 py-3 rounded-xl text-sm font-semibold shadow-2xl"
         >
-          <i className="fa-solid fa-circle-check text-[#4ade80] mr-2" />
+          <i className="fa-solid fa-circle-check text-emerald-400 mr-2" />
           {toast}
         </div>
       )}
