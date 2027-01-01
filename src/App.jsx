@@ -19,8 +19,13 @@ const LOCALE = "en-NG";
 const money = (n) =>
   "₦" + Number(n || 0).toLocaleString(LOCALE, { maximumFractionDigits: 0 });
 
-/* ✅ Single domain everywhere — pick one and stick to it */
-const DOMAIN = "smartpick.ng";
+/* ✅ DOMAIN is derived from the live origin so every URL shown
+      on the home page matches your actual deployment
+      (e.g. smartpick-m0qk.onrender.com), not a hardcoded value. */
+const DOMAIN =
+  typeof window !== "undefined" && window.location?.origin
+    ? window.location.origin.replace(/^https?:\/\//, "")
+    : "smartpick.ng";
 
 const GRADIENT_BTN =
   "sp-grad-btn relative overflow-hidden rounded-full bg-white/85 backdrop-blur-md border border-white/70 shadow-[0_8px_30px_rgba(0,0,0,0.12)] text-slate-800 font-semibold transition-all duration-300 hover:shadow-[0_12px_40px_rgba(0,0,0,0.18)] hover:scale-[1.02] active:scale-[0.98]";
@@ -1150,7 +1155,6 @@ function Footer({ onGoSignup, fireToast }) {
 
   function claimHandle(e) {
     e.preventDefault();
-    // ✅ Uses the shared normalizer — same rule as Login.jsx and Dashboard.
     const clean = normalizeHandle(handle);
     const err = handleError(handle);
     if (err) {
@@ -1592,7 +1596,7 @@ export default function App() {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setUser(null);
-    navigate("/", { replace: true });
+    // ✅ Don't hard-jump to "/" — stay where the user was (e.g. storefront)
     fireToast("Logged out successfully");
   };
 
@@ -1613,29 +1617,28 @@ export default function App() {
     }
   };
 
-  const needsStoreSetup = user && !user.storeName && !isReset;
+  // Only used to open /login in "finish" mode — NOT to redirect the home page.
+  const needsStoreSetup = Boolean(user && !user.storeName && !isReset);
 
   return (
     <>
       <Routes>
+        {/* ✅ Home page ALWAYS renders — no bounce to /login?mode=finish.
+            Google / legacy users can browse home and /@handle normally. */}
         <Route
           path="/"
           element={
-            needsStoreSetup ? (
-              <Navigate to="/login?mode=finish" replace />
-            ) : (
-              <HomePage
-                user={user}
-                authReady={authReady}
-                goLogin={goLogin}
-                goSignup={goSignup}
-                goDashboard={goDashboard}
-                handleLogout={handleLogout}
-                fireToast={fireToast}
-                setClaimHandle={setClaimHandle}
-                setLeadEmail={setLeadEmail}
-              />
-            )
+            <HomePage
+              user={user}
+              authReady={authReady}
+              goLogin={goLogin}
+              goSignup={goSignup}
+              goDashboard={goDashboard}
+              handleLogout={handleLogout}
+              fireToast={fireToast}
+              setClaimHandle={setClaimHandle}
+              setLeadEmail={setLeadEmail}
+            />
           }
         />
 
@@ -1676,11 +1679,20 @@ export default function App() {
           }
         />
 
+        {/* ✅ Dashboard: guard 3 states — not logged in, logged in without store,
+            logged in with store. Avoids redirect loops and prevents Google
+            users from seeing a broken dashboard. */}
         <Route
           path="/dashboard"
           element={
-            !user ? (
+            !authReady ? (
+              <div className="min-h-screen bg-[#070b12] grid place-items-center text-slate-400 text-sm">
+                Loading…
+              </div>
+            ) : !user ? (
               <Navigate to="/login" replace />
+            ) : !user.storeName ? (
+              <Navigate to="/login?mode=finish" replace />
             ) : (
               <Dashboard
                 user={user}
@@ -1691,6 +1703,7 @@ export default function App() {
           }
         />
 
+        {/* Public storefront — must be BEFORE catch-all, and never gated by auth. */}
         <Route path="/@:handle" element={<Storefront />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
