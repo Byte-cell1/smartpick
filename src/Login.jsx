@@ -1,9 +1,11 @@
 // ==================== Login.jsx ====================
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabaseClient";
+import { normalizeHandle, handleError } from "./utils/handle";
 
 const DARK = "#001b44";
 const ACCENT = "#ff7a00";
+const DOMAIN = "smartpick.ng";
 
 const INPUT =
   "w-full h-11 px-3 rounded-md border border-slate-300 bg-white text-base sm:text-sm font-normal focus:outline-none focus:border-slate-500 focus:ring-4 focus:ring-slate-500/10";
@@ -219,10 +221,6 @@ export default function Login({
 }) {
   const [mode, setMode] = useState(initialMode);
 
-  // ✅ FIX: keep `mode` in sync when the router changes `initialMode`.
-  // useState only reads its initial value on first mount; without this,
-  // a late-arriving auth session (or a /login → /reset navigation) leaves
-  // the form stuck in the previous mode.
   useEffect(() => {
     setMode(initialMode);
   }, [initialMode]);
@@ -252,18 +250,18 @@ export default function Login({
   const [otpSent, setOtpSent] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [canResend, setCanResend] = useState(false);
-  const useCaptcha = Boolean(SITE_KEY) && !reset && !finishing && !otp;
+
+  // ✅ FIX: OTP mode now requires CAPTCHA too (Supabase enforces it on
+  // signInWithOtp and verifyOtp when bot protection is enabled).
+  const useCaptcha = Boolean(SITE_KEY) && !reset && !finishing;
 
   const bind = (key) => ({
     value: form[key],
     onChange: (e) => setForm((f) => ({ ...f, [key]: e.target.value })),
   });
 
-  const slug = form.storeName
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+  // ✅ Shared normalizer — same rule as Footer and Dashboard.
+  const slug = normalizeHandle(form.storeName);
 
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
   const rules = [
@@ -275,7 +273,12 @@ export default function Login({
   const passwordOk = signup || reset ? strong : form.password.length >= 6;
   const matches = form.password === form.confirm;
   const fullName = `${form.firstName.trim()} ${form.lastName.trim()}`.trim();
-  const detailsOk = Boolean(form.firstName.trim() && form.lastName.trim() && slug.length >= 3 && slug.length <= 30);
+  const detailsOk = Boolean(
+    form.firstName.trim() &&
+      form.lastName.trim() &&
+      slug.length >= 3 &&
+      slug.length <= 30
+  );
   const ready = otp
     ? emailOk && otpCode.length === 6
     : finishing
@@ -321,10 +324,6 @@ export default function Login({
   async function handleGoogle() {
     setError("");
     setLoading(true);
-    // NOTE: after Google returns, onAuthStateChange fires with a user that
-    // has no store_name. App.jsx's needsStoreSetup guard then routes to
-    // /login?mode=finish, and the mode-sync effect above puts this form
-    // into "finish" mode. Without that effect, the guard silently fails.
     const { error: err } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: window.location.origin },
@@ -345,13 +344,15 @@ export default function Login({
       if (!emailOk) return "Please enter a valid email address.";
       if (!otpSent) return "Please request a code first.";
       if (otpCode.length !== 6) return "Enter the 6-digit code.";
+      if (useCaptcha && !token) return "Please complete the security check.";
       return "";
     }
     if (!reset && !finishing && !emailOk) return "Please enter a valid email address.";
     if (!forgot && !finishing && !passwordOk) return signup || reset ? "Your password doesn’t meet all the rules yet." : "Password must be at least 6 characters.";
     if (details) {
       if (!form.firstName.trim() || !form.lastName.trim()) return "Please enter your first and last name.";
-      if (slug.length < 3 || slug.length > 30) return "Store name must be 3 to 30 letters, numbers or hyphens.";
+      const hErr = handleError(form.storeName);
+      if (hErr) return hErr;
     }
     if (details && !agreed) return "Please accept the Terms and Privacy Policy.";
     if ((signup || reset) && !matches) return "Passwords do not match.";
@@ -363,11 +364,16 @@ export default function Login({
     setError("");
     setInfo("");
     if (!emailOk) return setError("Please enter a valid email address.");
+    if (useCaptcha && !token) return setError("Please complete the security check.");
     setLoading(true);
     try {
+      // ✅ FIX: pass captchaToken to signInWithOtp
       const { error: err } = await supabase.auth.signInWithOtp({
         email: form.email.trim().toLowerCase(),
-        options: { shouldCreateUser: false },
+        options: {
+          shouldCreateUser: false,
+          captchaToken: token || undefined,
+        },
       });
       if (err) throw err;
       setOtpSent(true);
@@ -376,6 +382,7 @@ export default function Login({
       setError(err.message || "Could not send code. Please try again.");
     } finally {
       setLoading(false);
+      newCaptcha(); // ✅ token is single-use
     }
   }
 
@@ -392,19 +399,18 @@ export default function Login({
     setLoading(true);
     try {
       if (otp) {
+        // ✅ FIX: pass captchaToken to verifyOtp too
         const { data, error: err } = await supabase.auth.verifyOtp({
           email,
           token: otpCode,
           type: "email",
+          options: { captchaToken },
         });
         if (err) throw err;
         finish(data.user);
         return;
       }
       if (details) {
-        // ✅ FIX: fail closed if the RPC itself errors. Previously a
-        // permission error returned data=null and the "taken" check
-        // silently passed, letting duplicate handles through.
         const { data: taken, error: rpcErr } = await supabase.rpc("store_name_taken", { name: slug });
         if (rpcErr) throw rpcErr;
         if (taken) throw new Error("That store name is taken. Try another.");
@@ -421,9 +427,6 @@ export default function Login({
           reset ? { password: form.password } : { data: { ...profile, role: "seller" } }
         );
         if (err) throw err;
-        // The router now owns the URL; this replaceState is a harmless
-        // no-op on /reset but kept for safety if Login is ever mounted
-        // outside the router.
         if (reset) window.history.replaceState({}, "", window.location.pathname);
         finish(data.user);
       } else {
@@ -578,7 +581,7 @@ export default function Login({
                   <Input label="Last Name" autoComplete="family-name" placeholder="Doe" {...bind("lastName")} />
                 </div>
                 <Input label="Store Name" placeholder="john-digitals" {...bind("storeName")} />
-                {slug && <p className="text-xs font-bold" style={{ color: ACCENT }}>smartpick.ng/@{slug}</p>}
+                {slug && <p className="text-xs font-bold" style={{ color: ACCENT }}>{DOMAIN}/@{slug}</p>}
               </>
             )}
             {!reset && !finishing && (
